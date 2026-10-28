@@ -1,0 +1,9 @@
+{
+  "title": "General interview",
+  "criteria": [
+    {"id": "relevance", "name": "Relevance & specificity", "weight": 2, "description": "Answers the question that was asked with concrete, specific examples from real experience; no generic statements"},
+    {"id": "structure", "name": "Structure", "weight": 1, "description": "Easy to follow: situation, action, result; concise, no rambling or repetition"},
+    {"id": "reflection", "name": "Self-awareness & reflection", "weight": 1, "description": "Honest about their own part, draws a real lesson or insight, shows how they have changed"},
+    {"id": "communication", "name": "Communication", "weight": 1, "description": "Clear and confident spoken delivery; appropriate detail; answers land without prompting"}
+  ]
+}

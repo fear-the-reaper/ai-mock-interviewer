@@ -1,0 +1,52 @@
+{
+  "title": "General interview",
+  "greeting": "Hi, thanks for joining. I'll be your interviewer today. This is a short mock interview with five general questions. Take your time with each answer. Let's begin.",
+  "closing": "That's all my questions. Thank you. I'll put your feedback together now.",
+  "questions": [
+    {
+      "id": "about-you",
+      "text": "To start, tell me about yourself and what you do.",
+      "key_points": [
+        "A short, structured summary: background, current role or study, and direction",
+        "One or two concrete achievements or interests rather than a list of titles",
+        "Connects the summary to why they are here"
+      ]
+    },
+    {
+      "id": "challenge",
+      "text": "Tell me about a challenge you faced recently and how you handled it.",
+      "key_points": [
+        "A specific situation with context, not a generality",
+        "The actions they personally took, with reasoning",
+        "The outcome, and what they would do differently"
+      ]
+    },
+    {
+      "id": "disagreement",
+      "text": "Describe a time you worked with a difficult teammate or had a disagreement. What happened?",
+      "key_points": [
+        "Describes the other person's view fairly",
+        "How they communicated and sought common ground",
+        "How it was resolved and what the relationship was like afterwards"
+      ]
+    },
+    {
+      "id": "mistake",
+      "text": "Tell me about a mistake you made and what you learned from it.",
+      "key_points": [
+        "Owns a real mistake rather than a disguised strength",
+        "What they did to fix or limit the damage",
+        "A concrete change in how they work since"
+      ]
+    },
+    {
+      "id": "why-this",
+      "text": "Why are you interested in this role, and what are you looking for next?",
+      "key_points": [
+        "Specific reasons tied to the role or team, not generic enthusiasm",
+        "Clear idea of what they want to learn or do next",
+        "Realistic fit between their goals and the role"
+      ]
+    }
+  ]
+}

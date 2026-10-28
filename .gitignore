@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+clips/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dev-certs/
+dev-room.log
+backend/logs/
+.playwright-mcp/
+frontend/.svelte-kit/
+frontend/test-results/

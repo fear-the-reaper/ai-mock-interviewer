@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Questions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,textarea{font-family:inherit}
+.nav:hover,.qhead:hover,.ghost:hover{background:var(--hover)}
+.qhead{position:relative}
+.stretch::after{content:'';position:absolute;inset:0}
+.pill{position:relative;z-index:1;transition:background-color 120ms ease,color 120ms ease}
+.pill:hover{background:var(--chipHover);color:var(--ink)}
+.pill[aria-pressed="true"]:hover{background:var(--pillOn);color:var(--pillOnText)}
+.tok{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 4px 0 9px;border-radius:999px;font-size:12px;font-weight:500}
+</style>
+</helmet>
+<div style="--hover: {{c.hover}}; --chipHover: {{c.chipHover}}; --ink: {{c.ink}}; --pillOn: {{c.pillOn}}; --pillOnText: {{c.pillOnText}}; width: 100%; min-height: 100vh; box-sizing: border-box; background: {{c.bg}}; color: {{c.ink}}; font-family: 'Geist', system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <nav aria-label="Main" style="flex: 0 0 232px; box-sizing: border-box; background: {{c.side}}; border-right: 1px solid {{c.line}}; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px">
+      <span style="width: 22px; height: 22px; border-radius: 6px; background: {{c.ink}}; color: {{c.bg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">M</span>
+      <span style="font-size: 14px; font-weight: 600">Mock Interviewer</span>
+    </div>
+    <a class="nav" href="Interviews.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h6"></path></svg>Interviews</a>
+    <a class="nav" href="Questions.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; background: {{c.hover}}; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.ink}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Questions</a>
+    <a class="nav" href="Rubrics.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>Rubrics</a>
+    <a class="nav" href="Report.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>Analysis</a>
+    <div style="flex: 1 1 auto"></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px">
+      <span style="width: 24px; height: 24px; border-radius: 50%; background: {{c.hover}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">HK</span>
+      <span style="font-size: 13px; color: {{c.sec}}">Hussain Khan</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 40px 96px">
+    <div style="max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Questions</h1>
+          <p style="margin: 0; font-size: 14px; color: {{c.sec}}">Your question library. Write a question once and use it in any interview.</p>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button class="ghost" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 13px; font-weight: 500; cursor: pointer">Import JSON</button>
+          <button onClick="{{openComposer}}" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>New question</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; flex: 1 1 400px" role="group" aria-label="Filter by tag">
+          <sc-for list="{{tags}}" as="t" hint-placeholder-count="6">
+            <button class="pill" aria-pressed="{{t.active}}" onClick="{{t.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font-size: 12px; font-weight: 500; cursor: pointer">{{t.label}} <span style="font-variant-numeric: tabular-nums; opacity: 0.7">{{t.count}}</span></button>
+          </sc-for>
+        </div>
+        <label style="flex: 0 0 240px; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 1px solid {{c.field}}; border-radius: 8px; box-sizing: border-box; color: {{c.ter}}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input aria-label="Search questions" placeholder="Search questions" style="border: 0; outline: 0; background: transparent; color: {{c.ink}}; font-size: 13px; width: 100%">
+        </label>
+      </div>
+
+      <sc-if value="{{composer}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 14px; padding: 20px 0; border-top: 1px solid {{c.line}}; border-bottom: 1px solid {{c.line}}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="nq" style="font-size: 13px; font-weight: 500">New question</label>
+            <textarea id="nq" rows="2" placeholder="Write the question as the interviewer would ask it" style="box-sizing: border-box; width: 100%; resize: vertical; border: 1px solid {{c.accent}}; border-radius: 8px; background: {{c.bg}}; color: {{c.ink}}; font-size: 14px; line-height: 1.5; padding: 10px 12px"></textarea>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; font-weight: 500">Key points <span style="font-weight: 400; color: {{c.ter}}">· what a strong answer covers; private, never shown to the candidate</span></span>
+            <input placeholder="Add a key point and press Enter" style="height: 32px; box-sizing: border-box; border: 1px solid {{c.field}}; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; font-size: 13px; padding: 0 10px">
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{c.sec}}">Tags
+            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; box-sizing: border-box; padding: 4px 6px; border: 1px solid {{c.field}}; border-radius: 6px; width: 320px">
+              <span class="tok" style="background: {{c.chip}}; color: {{c.sec}}">product<button aria-label="Remove tag product" style="width: 16px; height: 16px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: {{c.ter}}; font-size: 10px; cursor: pointer">✕</button></span>
+              <input aria-label="Add a tag" placeholder="Add a tag" style="flex: 1 1 80px; min-width: 0; border: 0; outline: 0; background: transparent; color: {{c.ink}}; font-size: 13px"></span>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button onClick="{{closeComposer}}" style="height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; cursor: pointer">Save question</button>
+            <button onClick="{{closeComposer}}" class="ghost" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: {{c.sec}}; font-size: 13px; cursor: pointer">Cancel</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{rows}}" as="q" hint-placeholder-count="6">
+          <div style="display: flex; flex-direction: column; border-bottom: 1px solid {{c.line}}">
+            <div class="qhead" style="display: grid; grid-template-columns: minmax(0, 1fr) 140px 16px; gap: 16px; align-items: start; padding: 16px 12px; color: {{c.ink}}">
+              <span style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+                <button class="stretch" onClick="{{q.toggle}}" aria-expanded="{{q.open}}" style="padding: 0; border: 0; background: transparent; color: {{c.ink}}; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.45; cursor: pointer">{{q.text}}</button>
+                <span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+                  <sc-if value="{{q.starter}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 4px; background: {{c.hover}}; color: {{c.sec}}">Starter</span></sc-if>
+                  <sc-for list="{{q.tagPills}}" as="t" hint-placeholder-count="2">
+                    <button class="pill" onClick="{{t.pick}}" aria-pressed="{{t.on}}" aria-label="{{t.aria}}" style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font-size: 12px; font-weight: 500; cursor: pointer">{{t.label}}</button>
+                  </sc-for>
+                </span>
+              </span>
+              <span style="font-size: 12px; color: {{c.sec}}; text-align: right; padding-top: 2px">{{q.used}}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.ter}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px; transform: {{q.chev}}; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1)"><path d="m6 9 6 6 6-6"></path></svg>
+            </div>
+            <sc-if value="{{q.open}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-direction: column; gap: 14px; padding: 0 12px 20px">
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-size: 12px; font-weight: 600; color: {{c.ter}}">Key points a strong answer covers</span>
+                  <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.55">
+                    <sc-for list="{{q.points}}" as="p" hint-placeholder-count="3"><li>{{p}}</li></sc-for>
+                  </ul>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <sc-if value="{{q.own}}" hint-placeholder-val="{{true}}">
+                    <button class="ghost" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 12px; font-weight: 500; cursor: pointer">Edit</button>
+                  </sc-if>
+                  <button class="ghost" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 12px; font-weight: 500; cursor: pointer">{{q.dupLabel}}</button>
+                  <a class="ghost" href="Editor.dc.html" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{c.field}}; color: {{c.ink}}; font-size: 12px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Add to an interview</a>
+                  <sc-if value="{{q.own}}" hint-placeholder-val="{{true}}">
+                    <button class="ghost" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: transparent; color: {{c.danger}}; font-size: 12px; font-weight: 500; cursor: pointer">Delete</button>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tag: 'all', open: { a: true }, composer: false };
+  }
+  pickTag(t) {
+    this.setState({ tag: this.state.tag === t ? 'all' : t });
+  }
+  renderVals() {
+    const dark = !!this.props.dark;
+    const c = dark
+      ? { bg: '#0F1012', side: '#0B0C0D', ink: '#EDEEF0', sec: '#A3A6AD', ter: '#8B8F97', line: '#24262A', hover: '#1A1B1E', field: '#2C2E33', accent: '#5B93FF', onAccent: '#0B0C0D', danger: '#F87171', chip: '#1F2023', chipHover: '#2A2C30', pillOn: '#1B2A45', pillOnText: '#A8C5FF' }
+      : { bg: '#FFFFFF', side: '#FAFAFA', ink: '#0F1012', sec: '#5C5F66', ter: '#6B6F76', line: '#E8E8EB', hover: '#F2F2F4', field: '#D9DADE', accent: '#2563EB', onAccent: '#FFFFFF', danger: '#B91C1C', chip: '#F0F0F2', chipHover: '#E4E4E8', pillOn: '#E3ECFD', pillOnText: '#1D4ED8' };
+    const all = [
+      { id: 'a', text: 'Tell me about a production incident you owned end to end. What did you change afterwards?', tags: ['incidents', 'behavioural'], used: 'In 1 interview', starter: false, points: ['The timeline and how it was detected', 'What you personally did to resolve it', 'The follow-up change that stops it happening again'] },
+      { id: 'b', text: 'How would you rate-limit a public API that runs on several instances?', tags: ['system design', 'backend'], used: 'In 1 interview', starter: false, points: ['Token bucket or sliding window', 'Counters shared across instances, e.g. in Redis', 'Returns 429 with Retry-After'] },
+      { id: 'c', text: 'Tell me about a challenge you faced recently and how you handled it.', tags: ['behavioural'], used: 'In 2 interviews', starter: true, points: ['A specific situation with context', 'The actions they personally took', 'The outcome and what they would change'] },
+      { id: 'd', text: 'Describe a time you worked with a difficult teammate or had a disagreement.', tags: ['behavioural', 'teamwork'], used: 'In 2 interviews', starter: true, points: ['Describes the other person’s view fairly', 'How they found common ground', 'How it was resolved'] },
+      { id: 'e', text: 'Tell me about a mistake you made and what you learned from it.', tags: ['behavioural'], used: 'In 1 interview', starter: true, points: ['Owns a real mistake', 'What they did to fix it', 'A concrete change since'] },
+      { id: 'f', text: 'How do you decide what to cut when a launch date can’t move?', tags: ['product', 'prioritisation'], used: 'Not used yet', starter: false, points: ['Must-haves versus nice-to-haves, with reasons', 'Talks to the people affected first'] },
+    ];
+    const tag = this.state.tag;
+    const rows = all
+      .filter((q) => tag === 'all' || (tag === 'starter' ? q.starter : q.tags.includes(tag)))
+      .map((q) => ({
+        ...q,
+        tagPills: q.tags.map((t) => ({
+          label: t,
+          on: t === tag ? 'true' : 'false',
+          aria: t === tag ? `Stop filtering by ${t}` : `Show questions tagged ${t}`,
+          bg: t === tag ? c.pillOn : c.chip,
+          fg: t === tag ? c.pillOnText : c.sec,
+          pick: () => this.pickTag(t),
+        })),
+        own: !q.starter,
+        dupLabel: q.starter ? 'Duplicate to edit' : 'Duplicate',
+        open: !!this.state.open[q.id],
+        chev: this.state.open[q.id] ? 'rotate(180deg)' : 'none',
+        toggle: () => this.setState({ open: { ...this.state.open, [q.id]: !this.state.open[q.id] } }),
+      }));
+    const counts = {};
+    all.forEach((q) => q.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+    const tagDefs = [
+      { id: 'all', label: 'All', count: String(all.length) },
+      { id: 'starter', label: 'Starter', count: String(all.filter((q) => q.starter).length) },
+      ...Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b)).map((t) => ({ id: t, label: t, count: String(counts[t]) })),
+    ];
+    return {
+      c, rows,
+      tags: tagDefs.map((t) => ({
+        ...t,
+        active: t.id === tag ? 'true' : 'false',
+        bg: t.id === tag ? c.pillOn : c.chip,
+        fg: t.id === tag ? c.pillOnText : c.sec,
+        pick: () => this.setState({ tag: t.id }),
+      })),
+      composer: this.state.composer,
+      openComposer: () => this.setState({ composer: true }),
+      closeComposer: () => this.setState({ composer: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

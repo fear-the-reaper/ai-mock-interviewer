@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interviews</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input{font-family:inherit}
+.row:hover{background:var(--hover)}
+.nav:hover{background:var(--hover)}
+.row{position:relative}
+.stretch{text-decoration:none;color:inherit}
+.stretch::after{content:'';position:absolute;inset:0}
+.pill{position:relative;z-index:1;transition:background-color 120ms ease,color 120ms ease}
+.pill:hover{background:var(--chipHover);color:var(--ink)}
+.pill[aria-pressed="true"]:hover{background:var(--pillOn);color:var(--pillOnText)}
+</style>
+</helmet>
+<div style="--hover: {{c.hover}}; --chipHover: {{c.chipHover}}; --ink: {{c.ink}}; --pillOn: {{c.pillOn}}; --pillOnText: {{c.pillOnText}}; width: 100%; min-height: 100vh; box-sizing: border-box; background: {{c.bg}}; color: {{c.ink}}; font-family: 'Geist', system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <nav aria-label="Main" style="flex: 0 0 232px; box-sizing: border-box; background: {{c.side}}; border-right: 1px solid {{c.line}}; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px">
+      <span style="width: 22px; height: 22px; border-radius: 6px; background: {{c.ink}}; color: {{c.bg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">M</span>
+      <span style="font-size: 14px; font-weight: 600">Mock Interviewer</span>
+    </div>
+    <a class="nav" href="Interviews.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; background: {{c.hover}}; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.ink}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h6"></path></svg>Interviews</a>
+    <a class="nav" href="Questions.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Questions</a>
+    <a class="nav" href="Rubrics.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>Rubrics</a>
+    <a class="nav" href="Report.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>Analysis</a>
+    <div style="flex: 1 1 auto"></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px">
+      <span style="width: 24px; height: 24px; border-radius: 50%; background: {{c.hover}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">HK</span>
+      <span style="font-size: 13px; color: {{c.sec}}">Hussain Khan</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 32px 64px">
+    <div style="max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Interviews</h1>
+          <p style="margin: 0; font-size: 14px; color: {{c.sec}}">Pick your questions, an interviewer persona and a rubric, then practise.</p>
+        </div>
+        <a href="Editor.dc.html" style="height: 34px; padding: 0 14px; border-radius: 8px; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 6px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>New interview</a>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; flex: 1 1 400px" role="group" aria-label="Filter interviews">
+          <sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+            <button class="pill" aria-pressed="{{f.active}}" onClick="{{f.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; border: 0; background: {{f.bg}}; color: {{f.fg}}; font-size: 12px; font-weight: 500; cursor: pointer">{{f.label}} <span style="font-variant-numeric: tabular-nums; opacity: 0.7">{{f.count}}</span></button>
+          </sc-for>
+        </div>
+        <label style="flex: 0 0 240px; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 1px solid {{c.field}}; border-radius: 8px; box-sizing: border-box; color: {{c.ter}}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input aria-label="Search interviews" placeholder="Search interviews" style="border: 0; outline: 0; background: transparent; color: {{c.ink}}; font-size: 13px; width: 100%">
+        </label>
+      </div>
+
+      <div role="table" aria-label="Interviews" style="display: flex; flex-direction: column">
+        <div role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px 88px 24px; gap: 16px; padding: 0 12px 8px; font-size: 12px; color: {{c.ter}}; border-bottom: 1px solid {{c.line}}">
+          <span role="columnheader">Interview</span><span role="columnheader" style="text-align: center">Questions</span><span role="columnheader" style="text-align: center">Attempts</span><span role="columnheader" style="text-align: center">Best score</span><span></span>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+          <div class="row" role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px 88px 24px; gap: 16px; align-items: center; padding: 14px 12px; border-bottom: 1px solid {{c.line}}; color: {{c.ink}}">
+            <span role="cell" style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+              <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500"><a class="stretch" href="Editor.dc.html" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</a>
+                <sc-if value="{{r.starter}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 500; color: {{c.sec}}; padding: 1px 6px; border-radius: 4px; background: {{c.hover}}">Starter</span></sc-if></span>
+              <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                <sc-for list="{{r.tags}}" as="t" hint-placeholder-count="2">
+                  <button class="pill" onClick="{{t.pick}}" aria-pressed="{{t.on}}" aria-label="{{t.aria}}" style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font-size: 12px; font-weight: 500; cursor: pointer">{{t.label}}</button>
+                </sc-for>
+                <span style="font-size: 12px; color: {{c.ter}}; padding-left: 4px">{{r.persona}}</span>
+              </span>
+            </span>
+            <span role="cell" style="text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: {{c.sec}}">{{r.questions}}</span>
+            <span role="cell" style="text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: {{c.sec}}">{{r.attempts}}</span>
+            <span role="cell" style="text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600; color: {{r.scoreColor}}">{{r.score}}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.ter}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </sc-for>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+          <p style="margin: 0; padding: 20px 12px; font-size: 13px; color: {{c.sec}}">No interviews here are tagged {{tag}}.</p>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 600">Recent sessions</h2>
+        <div style="display: flex; flex-direction: column">
+          <sc-for list="{{sessions}}" as="s" hint-placeholder-count="3">
+            <a class="row" href="Report.dc.html" style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 96px 64px; gap: 16px; align-items: center; padding: 10px 12px; border-bottom: 1px solid {{c.line}}; text-decoration: none; color: {{c.ink}}; font-size: 13px">
+              <span style="color: {{c.sec}}">{{s.date}}</span>
+              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.title}}</span>
+              <span style="color: {{c.sec}}">{{s.status}}</span>
+              <span style="text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600">{{s.score}}</span>
+            </a>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: 'all' };
+  }
+  renderVals() {
+    const dark = !!this.props.dark;
+    const c = dark
+      ? { bg: '#0F1012', side: '#0B0C0D', ink: '#EDEEF0', sec: '#A3A6AD', ter: '#8B8F97', line: '#24262A', hover: '#1A1B1E', field: '#2C2E33', accent: '#5B93FF', onAccent: '#0B0C0D', chip: '#1F2023', chipHover: '#2A2C30', pillOn: '#1B2A45', pillOnText: '#A8C5FF' }
+      : { bg: '#FFFFFF', side: '#FAFAFA', ink: '#0F1012', sec: '#5C5F66', ter: '#6B6F76', line: '#E8E8EB', hover: '#F2F2F4', field: '#D9DADE', accent: '#2563EB', onAccent: '#FFFFFF', chip: '#F0F0F2', chipHover: '#E4E4E8', pillOn: '#E3ECFD', pillOnText: '#1D4ED8' };
+    const all = [
+      { title: 'General interview', starter: true, tags: ['behavioural', 'general'], persona: 'Maya, hiring manager', questions: '4', attempts: '3', score: '3.4', own: false },
+      { title: 'Backend engineer, final round', starter: false, tags: ['system design', 'backend', 'behavioural'], persona: 'Daniel, staff engineer', questions: '5', attempts: '1', score: '2.9', own: true },
+      { title: 'Product sense, mid-level', starter: false, tags: ['product'], persona: 'Priya, product lead', questions: '6', attempts: '0', score: '–', own: true },
+    ];
+    const filter = this.state.filter;
+    const isTag = !['all', 'yours', 'starter'].includes(filter);
+    const pickTag = (t) => this.setState({ filter: this.state.filter === t ? 'all' : t });
+    const rows = all
+      .filter((r) => filter === 'all' || (filter === 'yours' ? r.own : filter === 'starter' ? r.starter : r.tags.includes(filter)))
+      .map((r) => ({
+        ...r,
+        scoreColor: r.score === '–' ? c.ter : c.ink,
+        tags: r.tags.map((t) => ({
+          label: t,
+          on: t === filter ? 'true' : 'false',
+          aria: t === filter ? `Stop filtering by ${t}` : `Show interviews tagged ${t}`,
+          bg: t === filter ? c.pillOn : c.chip,
+          fg: t === filter ? c.pillOnText : c.sec,
+          pick: () => pickTag(t),
+        })),
+      }));
+    const counts = {};
+    all.forEach((r) => r.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+    const filters = [
+      { id: 'all', label: 'All', count: String(all.length) },
+      { id: 'yours', label: 'Yours', count: String(all.filter((r) => r.own).length) },
+      { id: 'starter', label: 'Starter', count: String(all.filter((r) => r.starter).length) },
+      ...Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b)).map((t) => ({ id: t, label: t, count: String(counts[t]) })),
+    ].map((f) => ({
+      ...f,
+      active: f.id === filter ? 'true' : 'false',
+      bg: f.id === filter ? c.pillOn : c.chip,
+      fg: f.id === filter ? c.pillOnText : c.sec,
+      pick: () => this.setState({ filter: f.id }),
+    }));
+    return {
+      c, rows, filters,
+      tag: isTag ? filter : '',
+      empty: rows.length === 0,
+      sessions: [
+        { date: '25 Oct, 02:19', title: 'General interview', status: 'Complete', score: '3.4' },
+        { date: '24 Oct, 23:48', title: 'General interview', status: 'Complete', score: '3.0' },
+        { date: '24 Oct, 18:17', title: 'Backend engineer, final round', status: 'Complete', score: '2.9' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

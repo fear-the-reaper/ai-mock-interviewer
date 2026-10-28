@@ -1,0 +1,477 @@
+/* Design tokens: the approved prototype (docs/design/redesign.md, 2026-10-25). Linear for the
+   app pages, Geist only, numbers in tabular figures (never a mono face), one blue for primary
+   actions, hairlines and space between sections, no gradients, no resting shadows, no card
+   frames. The interview room is always dark and sets its own tokens (lib/meet/MeetingRoom). */
+:root {
+	--font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-body: var(--font);
+	--font-display: var(--font);
+	/* the dev debug log only */
+	--font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+	--bg: #ffffff;
+	--sidebar: #fafafa;
+	--ink: #0f1012;
+	--sec: #5c5f66;
+	--ter: #6b6f76;
+	--line: #e8e8eb;
+	--hover: #f2f2f4;
+	--field: #d9dade;
+	--track: #ececef;
+	--accent: #2563eb;
+	--on-accent: #ffffff;
+	--accent-text: #1d4ed8;
+	--pill: #f0f0f2;
+	--pill-hover: #e4e4e8;
+	--pill-on: #e3ecfd;
+	--pill-on-text: #1d4ed8;
+	/* pills and labels on a row that shows the hover background, so they keep their shape */
+	--pill-row: #e4e4e8;
+	--pill-row-hover: #d9dade;
+	--danger: #b91c1c;
+	--danger-hover: rgba(185, 28, 28, 0.08);
+	--up: #15803d;
+	--flat: #6b6f76;
+	--warn: #b45309;
+
+	/* older names some components still read */
+	--surface: var(--bg);
+	--sunk: var(--hover);
+	--ink-muted: var(--sec);
+	--ink-faint: var(--ter);
+	--negative: var(--danger);
+	--focus: var(--accent);
+
+	--radius: 8px;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+	--space-8: 64px;
+	--tap: 34px;
+	--measure: 68ch;
+
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease: 150ms var(--ease-out);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--bg: #0f1012;
+		--sidebar: #0b0c0d;
+		--ink: #edeef0;
+		--sec: #a3a6ad;
+		--ter: #8b8f97;
+		--line: #24262a;
+		--hover: #1a1b1e;
+		--field: #2c2e33;
+		--track: #24262a;
+		--accent: #5b93ff;
+		--on-accent: #0b0c0d;
+		--accent-text: #7aa7ff;
+		--pill: #1f2023;
+		--pill-hover: #2a2c30;
+		--pill-on: #1b2a45;
+		--pill-on-text: #a8c5ff;
+		--pill-row: #2a2c30;
+		--pill-row-hover: #34363b;
+		--danger: #f87171;
+		--danger-hover: rgba(248, 113, 113, 0.12);
+		--up: #4ade80;
+		--flat: #a3a6ad;
+		--warn: #fbbf24;
+		color-scheme: dark;
+	}
+}
+:root[data-theme='dark'] {
+	--bg: #0f1012;
+	--sidebar: #0b0c0d;
+	--ink: #edeef0;
+	--sec: #a3a6ad;
+	--ter: #8b8f97;
+	--line: #24262a;
+	--hover: #1a1b1e;
+	--field: #2c2e33;
+	--track: #24262a;
+	--accent: #5b93ff;
+	--on-accent: #0b0c0d;
+	--accent-text: #7aa7ff;
+	--pill: #1f2023;
+	--pill-hover: #2a2c30;
+	--pill-on: #1b2a45;
+	--pill-on-text: #a8c5ff;
+	--pill-row: #2a2c30;
+	--pill-row-hover: #34363b;
+	--danger: #f87171;
+	--danger-hover: rgba(248, 113, 113, 0.12);
+	--up: #4ade80;
+	--flat: #a3a6ad;
+	--warn: #fbbf24;
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+html {
+	-webkit-text-size-adjust: 100%;
+}
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font);
+	font-size: 14px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+::selection {
+	background: var(--pill-on);
+	color: var(--pill-on-text);
+}
+h1,
+h2,
+h3 {
+	margin: 0;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+h1 {
+	font-size: 22px;
+	line-height: 1.3;
+}
+h2 {
+	font-size: 14px;
+	line-height: 1.4;
+}
+h3 {
+	font-size: 14px;
+	line-height: 1.4;
+}
+p {
+	margin: 0;
+}
+/* zero specificity, so a link styled as a button (`<a class="btn primary">`) keeps the
+   button's colours */
+:where(a) {
+	color: inherit;
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+code,
+pre {
+	font-family: var(--font-mono);
+}
+.num {
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---- page column: 880 px by default, centred (Report 820, Rubrics 1000, Editor 760) ---- */
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	max-width: 880px;
+	margin: 0 auto;
+}
+.page.report {
+	max-width: 820px;
+	gap: 56px;
+}
+.page.wide {
+	max-width: 1000px;
+	gap: 32px;
+}
+.page.narrow {
+	max-width: 760px;
+	gap: 32px;
+}
+
+/* ---- buttons ---- everything here is wrapped in :where() so a component's own rule wins. */
+:where(button) {
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+:where(.btn) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 34px;
+	padding: 0 12px;
+	border: 1px solid var(--field);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--ink);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease,
+		filter 120ms ease;
+}
+:where(.btn.primary) {
+	padding: 0 14px;
+	border: 0;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+}
+:where(.btn.ghost) {
+	border: 0;
+	color: var(--sec);
+	font-weight: 400;
+}
+:where(.btn.link) {
+	border: 0;
+	padding: 0 10px;
+	color: var(--accent-text);
+}
+:where(.btn.danger) {
+	border: 0;
+	color: var(--danger);
+}
+:where(.btn.sm) {
+	height: 28px;
+	padding: 0 10px;
+	border-radius: 6px;
+	font-size: 12px;
+}
+:where(.btn.icon) {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	color: var(--sec);
+}
+@media (hover: hover) and (pointer: fine) {
+	:where(.btn:hover:not(:disabled)) {
+		background: var(--hover);
+	}
+	:where(.btn.primary:hover:not(:disabled)) {
+		background: var(--accent);
+		filter: brightness(1.06);
+	}
+	:where(.btn.danger:hover:not(:disabled)) {
+		background: var(--danger-hover);
+	}
+}
+:where(.btn:disabled) {
+	cursor: default;
+	opacity: 0.55;
+}
+@media (pointer: coarse) {
+	:where(.btn) {
+		min-height: 40px;
+	}
+}
+
+/* ---- fields ---- */
+:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+	font: inherit;
+	font-size: 14px;
+	color: var(--ink);
+	height: 34px;
+	padding: 0 10px;
+	border: 1px solid var(--field);
+	border-radius: 8px;
+	background: var(--bg);
+	transition: border-color 120ms ease;
+}
+:where(textarea) {
+	height: auto;
+	padding: 10px 12px;
+	line-height: 1.5;
+	resize: vertical;
+}
+:where(input, textarea)::placeholder {
+	color: var(--ter);
+}
+:where(input, select, textarea):focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+	border-color: var(--accent);
+}
+@media (pointer: coarse) {
+	:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+		font-size: 16px; /* no zoom on focus */
+	}
+}
+[aria-invalid='true'] {
+	border-color: var(--danger) !important;
+}
+:where(.field-label) {
+	font-size: 13px;
+	font-weight: 500;
+}
+/* a borderless title input (Editor, Rubrics) */
+:where(.title-input) {
+	width: 100%;
+	height: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-size: 26px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+:where(.title-input):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+	border-radius: 2px;
+}
+
+/* ---- pills: filters (28 px), tags in rows (22 px), tokens with ✕ ---- */
+:where(.pill) {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 11px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--pill);
+	color: var(--sec);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+:where(.pill.sm) {
+	height: 22px;
+	padding: 0 9px;
+}
+:where(.pill[aria-pressed='true']) {
+	background: var(--pill-on);
+	color: var(--pill-on-text);
+}
+@media (hover: hover) and (pointer: fine) {
+	:where(.pill:hover) {
+		background: var(--pill-hover);
+		color: var(--ink);
+	}
+	:where(.pill[aria-pressed='true']:hover) {
+		background: var(--pill-on);
+		color: var(--pill-on-text);
+	}
+}
+:where(.pill .count) {
+	font-variant-numeric: tabular-nums;
+	opacity: 0.7;
+}
+:where(span.pill) {
+	cursor: default;
+}
+:where(.tok) {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 22px;
+	padding: 0 4px 0 9px;
+	border-radius: 999px;
+	background: var(--pill);
+	color: var(--sec);
+	font-size: 12px;
+	font-weight: 500;
+}
+:where(.tok button) {
+	width: 16px;
+	height: 16px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--ter);
+	font-size: 10px;
+	line-height: 1;
+}
+:where(.starter) {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 6px;
+	border-radius: 4px;
+	background: var(--starter-bg, var(--hover));
+	color: var(--sec);
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.45;
+	white-space: nowrap;
+}
+
+/* ---- text roles ---- */
+:where(.sec) {
+	color: var(--sec);
+}
+:where(.ter) {
+	color: var(--ter);
+}
+:where(.note) {
+	color: var(--sec);
+	font-size: 13px;
+}
+:where(.error, .field-error) {
+	color: var(--danger);
+	font-size: 13px;
+}
+:where(.hint) {
+	color: var(--ter);
+	font-size: 12px;
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* A row that takes the hover background: its pills and labels step up one shade so they keep
+   their shape (the pill fill is nearly the row's hover fill). Pressed pills keep their blue. */
+@media (hover: hover) and (pointer: fine) {
+	:where(.pill-row:hover) {
+		--pill: var(--pill-row);
+		--pill-hover: var(--pill-row-hover);
+		--starter-bg: var(--pill-row);
+	}
+}
+
+/* the stretched-link pattern: the row's main link covers the row; real buttons sit above it */
+:where(.stretch) {
+	text-decoration: none;
+	color: inherit;
+}
+:where(.stretch)::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 1ms !important;
+		animation: none !important;
+	}
+}

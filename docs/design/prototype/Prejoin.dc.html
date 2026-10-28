@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Before you start</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+button,select{font-family:inherit;cursor:pointer}
+.ctl:hover{filter:brightness(1.08)}
+.ghost:hover{background:var(--hover)}
+.primary:hover{filter:brightness(1.06)}
+.lvl span{display:block;width:4px;border-radius:2px;background:var(--accent);animation:lv .7s ease-in-out infinite alternate}
+@keyframes lv{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion: reduce){.lvl span{animation:none}}
+</style>
+</helmet>
+<div style="--hover: {{c.hover}}; --accent: {{c.accent}}; width: 100%; height: 100dvh; min-height: 640px; box-sizing: border-box; background: {{c.bg}}; color: {{c.ink}}; font-family: 'Geist', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="flex: 0 0 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 32px; border-bottom: 1px solid {{c.line}}">
+    <a href="Interviews.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+      <span style="width: 22px; height: 22px; border-radius: 6px; background: {{c.ink}}; color: {{c.bg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">M</span>
+      <span style="font-size: 14px; font-weight: 600">Mock Interviewer</span>
+    </a>
+    <span style="font-size: 14px; color: {{c.sec}}">Hussain Khan</span>
+  </header>
+
+  <main style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 72px; align-items: center; padding: 0 64px 0 96px">
+
+    <section style="display: flex; flex-direction: column; gap: 36px; max-width: 620px">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <span style="font-size: 14px; font-weight: 500; color: {{c.sec}}">General interview</span>
+        <h1 style="margin: 0; font-size: 34px; line-height: 1.25; font-weight: 500; letter-spacing: -0.015em">Check your mic and camera</h1>
+        <p style="margin: 0; font-size: 16px; line-height: 1.55; color: {{c.sec}}; max-width: 540px">Maya, a hiring manager, will ask 4 questions. It takes about 20 minutes, and she gives you spoken feedback at the end.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 96px minmax(0, 300px) auto; gap: 14px 16px; align-items: center; font-size: 14px">
+        <label for="mic" style="color: {{c.sec}}">Microphone</label>
+        <select id="mic" style="height: 34px; border: 1px solid {{c.field}}; border-radius: 8px; background: {{c.bg}}; color: {{c.ink}}; font-size: 14px; padding: 0 10px">
+          <option>Headset microphone</option>
+          <option>Built-in microphone</option>
+        </select>
+        <span class="lvl" style="display: flex; align-items: center; gap: 3px; height: 18px; opacity: {{lvlOp}}" aria-label="Microphone level">
+          <span style="height: 8px"></span><span style="height: 14px; animation-delay: .12s"></span><span style="height: 18px; animation-delay: .24s"></span><span style="height: 12px; animation-delay: .36s"></span><span style="height: 7px; animation-delay: .48s"></span>
+        </span>
+
+        <label for="cam" style="color: {{c.sec}}">Camera</label>
+        <select id="cam" style="height: 34px; border: 1px solid {{c.field}}; border-radius: 8px; background: {{c.bg}}; color: {{c.ink}}; font-size: 14px; padding: 0 10px">
+          <option>Integrated webcam</option>
+        </select>
+        <span></span>
+
+        <label for="spk" style="color: {{c.sec}}">Speaker</label>
+        <select id="spk" style="height: 34px; border: 1px solid {{c.field}}; border-radius: 8px; background: {{c.bg}}; color: {{c.ink}}; font-size: 14px; padding: 0 10px">
+          <option>Headphones</option>
+          <option>Built-in speakers</option>
+        </select>
+        <button class="ghost" style="height: 32px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: {{c.accentText}}; font-size: 14px; font-weight: 500; white-space: nowrap">Play a test sound</button>
+      </div>
+
+      <p style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: {{c.sec}}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path></svg>
+        Use headphones so Maya doesn’t hear herself through your speakers.</p>
+
+      <div style="display: flex; align-items: center; gap: 12px">
+        <a class="primary" href="RoomB.dc.html" style="height: 44px; padding: 0 22px; border-radius: 8px; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Start interview</a>
+        <a class="ghost" href="Editor.dc.html" style="height: 44px; padding: 0 14px; border-radius: 8px; color: {{c.sec}}; font-size: 15px; text-decoration: none; display: flex; align-items: center">Back</a>
+      </div>
+    </section>
+
+    <aside style="display: flex; flex-direction: column; gap: 14px">
+      <div style="position: relative; width: 480px; height: 360px; border-radius: 14px; overflow: hidden; background: #1F2023">
+        <sc-if value="{{camOn}}" hint-placeholder-val="{{true}}">
+          <svg viewBox="0 0 480 360" width="480" height="360" aria-hidden="true" style="display: block">
+            <rect width="480" height="360" fill="#2A2C30"></rect>
+            <circle cx="240" cy="150" r="58" fill="#5C5F66"></circle>
+            <path d="M122 360c8-74 56-114 118-114s110 40 118 114z" fill="#5C5F66"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{camOff}}" hint-placeholder-val="{{false}}">
+          <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px">
+            <span style="width: 80px; height: 80px; border-radius: 50%; background: #2A2C30; color: #EDEEF0; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 500">H</span>
+            <span style="font-size: 14px; color: #A3A6AD">Your camera is off. Maya can’t see you either way.</span>
+          </div>
+        </sc-if>
+        <span style="position: absolute; left: 12px; bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #EDEEF0">You
+          <sc-if value="{{micOff}}" hint-placeholder-val="{{false}}"><span style="color: #F87171">Mic off</span></sc-if>
+        </span>
+      </div>
+      <div style="display: flex; justify-content: center; gap: 10px">
+        <button class="ctl" onClick="{{toggleMic}}" aria-label="{{micLabel}}" aria-pressed="{{micOff}}" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: {{micBg}}; color: {{micFg}}; display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{micOn}}" hint-placeholder-val="{{true}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg></sc-if>
+          <sc-if value="{{micOff}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="22" y1="2" y2="22"></line><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"></path><path d="M5 10v2a7 7 0 0 0 12 5"></path><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path><path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg></sc-if>
+        </button>
+        <button class="ctl" onClick="{{toggleCam}}" aria-label="{{camLabel}}" aria-pressed="{{camOff}}" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: {{camBg}}; color: {{camFg}}; display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{camOn}}" hint-placeholder-val="{{true}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg></sc-if>
+          <sc-if value="{{camOff}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"></path><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"></path><path d="m2 2 20 20"></path></svg></sc-if>
+        </button>
+      </div>
+      <p style="margin: 0; text-align: center; font-size: 13px; color: {{c.ter}}">Your camera stays on your screen. Nothing is recorded or sent.</p>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { micOff: false, camOff: false };
+  }
+  renderVals() {
+    const dark = !!this.props.dark;
+    const c = dark
+      ? { bg: '#0F1012', ink: '#EDEEF0', sec: '#A3A6AD', ter: '#8B8F97', line: '#1F2023', hover: '#1A1B1E', field: '#2C2E33', accent: '#5B93FF', accentText: '#7AA7FF', onAccent: '#0B0C0D', ctl: '#1F2023', ctlFg: '#EDEEF0' }
+      : { bg: '#FFFFFF', ink: '#0F1012', sec: '#5C5F66', ter: '#6B6F76', line: '#E8E8EB', hover: '#F2F2F4', field: '#D9DADE', accent: '#2563EB', accentText: '#1D4ED8', onAccent: '#FFFFFF', ctl: '#F0F0F2', ctlFg: '#0F1012' };
+    const micOff = this.state.micOff;
+    const camOff = this.state.camOff;
+    return {
+      c,
+      lvlOp: micOff ? '0.25' : '1',
+      micOn: !micOff, micOff,
+      camOn: !camOff, camOff,
+      micBg: micOff ? '#E5484D' : c.ctl,
+      micFg: micOff ? '#FFFFFF' : c.ctlFg,
+      camBg: camOff ? '#E5484D' : c.ctl,
+      camFg: camOff ? '#FFFFFF' : c.ctlFg,
+      micLabel: micOff ? 'Turn on microphone' : 'Turn off microphone',
+      camLabel: camOff ? 'Turn on camera' : 'Turn off camera',
+      toggleMic: () => this.setState({ micOff: !this.state.micOff }),
+      toggleCam: () => this.setState({ camOff: !this.state.camOff }),
+    };
+  }
+}
+</script>
+</body>
+</html>

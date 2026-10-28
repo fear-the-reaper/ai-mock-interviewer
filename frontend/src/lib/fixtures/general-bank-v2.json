@@ -1,0 +1,47 @@
+{
+	"title": "General interview",
+	"intro": {
+		"opening": "Hi{name_clause}, thanks for joining. I'll be your interviewer today. We'll start with a little about you, then I'll ask you {question_count} questions, and at the end I'll give you some quick feedback.",
+		"question": "To begin, tell me about yourself: what you do now, your background, and the kind of role you're preparing for.",
+		"max_followups": 2
+	},
+	"closing": "That's all my questions{name_clause}. Give me a moment while I put your feedback together.",
+	"questions": [
+		{
+			"id": "challenge",
+			"text": "Tell me about a challenge you faced recently and how you handled it.",
+			"key_points": [
+				"A specific situation with context, not a generality",
+				"The actions they personally took, with reasoning",
+				"The outcome, and what they would do differently"
+			]
+		},
+		{
+			"id": "disagreement",
+			"text": "Describe a time you worked with a difficult teammate or had a disagreement. What happened?",
+			"key_points": [
+				"Describes the other person's view fairly",
+				"How they communicated and sought common ground",
+				"How it was resolved and what the relationship was like afterwards"
+			]
+		},
+		{
+			"id": "mistake",
+			"text": "Tell me about a mistake you made and what you learned from it.",
+			"key_points": [
+				"Owns a real mistake rather than a disguised strength",
+				"What they did to fix or limit the damage",
+				"A concrete change in how they work since"
+			]
+		},
+		{
+			"id": "why-this",
+			"text": "Why are you interested in this role, and what are you looking for next?",
+			"key_points": [
+				"Specific reasons tied to the role or team, not generic enthusiasm",
+				"Clear idea of what they want to learn or do next",
+				"Realistic fit between their goals and the role"
+			]
+		}
+	]
+}

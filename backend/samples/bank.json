@@ -1,0 +1,52 @@
+{
+  "title": "Backend Engineer (Mid-level)",
+  "greeting": "Hi, I'll be your interviewer today. This is a 25-minute mock interview for a mid-level backend role. Let's start.",
+  "closing": "That's all my questions. I'll put your feedback together now.",
+  "questions": [
+    {
+      "id": "rate-limiter",
+      "text": "How would you design a rate limiter for a public API?",
+      "key_points": [
+        "Token bucket or sliding window",
+        "Counters shared across servers, e.g. in Redis",
+        "Returns 429 with Retry-After"
+      ]
+    },
+    {
+      "id": "idempotent-api",
+      "text": "How would you make a payment endpoint safe to retry?",
+      "key_points": [
+        "Client-supplied idempotency key",
+        "Store the result keyed by the idempotency key and return it on repeat",
+        "Retries are safe because duplicates return the stored result instead of re-executing"
+      ]
+    },
+    {
+      "id": "db-index",
+      "text": "When would you add an index to a database table, and how would you choose its shape?",
+      "key_points": [
+        "B-tree for range and equality, hash only for equality",
+        "Composite index column order follows the query's filters, most selective or equality first",
+        "Every index costs write throughput and storage"
+      ]
+    },
+    {
+      "id": "caching",
+      "text": "How would you add a cache in front of a database for a read-heavy service?",
+      "key_points": [
+        "Cache-aside versus write-through, and when each fits",
+        "TTL and explicit invalidation on writes",
+        "Stampede protection, e.g. request coalescing or jittered expiry"
+      ]
+    },
+    {
+      "id": "queue-retries",
+      "text": "How would you handle failures when processing jobs from a message queue?",
+      "key_points": [
+        "At-least-once delivery means handlers must be idempotent",
+        "Exponential backoff with jitter between retries",
+        "Dead-letter queue after a retry limit, with alerting"
+      ]
+    }
+  ]
+}

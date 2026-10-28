@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev Room</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  button { font: inherit; padding: 8px 16px; margin-right: 8px; cursor: pointer; }
+  #banner { display: none; background: #a33; color: #fff; padding: 8px 12px; margin: 12px 0; border-radius: 4px; }
+  #status { color: #9cf; }
+  #counter { font-size: 20px; margin: 12px 0; }
+  #log { background: #000; color: #9f9; padding: 12px; height: 55vh; overflow: auto; white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; }
+  .note { color: #bbb; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>AI Mock Interviewer, dev room</h1>
+<p class="note">Please use headphones so the interviewer's voice isn't heard as you interrupting. Speak after each question; about two seconds of silence ends your answer. Audio travels over WebRTC; events over the WebSocket.</p>
+<p>
+  <label class="note" for="name">Your name (required)</label>
+  <input id="name" data-testid="name-input" autocomplete="given-name" maxlength="60" required placeholder="e.g. Sam">
+</p>
+<p>
+  <button id="start" data-testid="start-button" disabled>Start interview</button>
+  <button id="end" data-testid="end-button" disabled>End interview</button>
+  <button id="done" data-testid="done-answering" disabled>Done answering</button>
+  <span id="status" data-testid="status">idle</span>
+  &middot; interviewer: <b id="state" data-testid="state">-</b>
+  &middot; peer: <b id="peer" data-testid="peer">-</b>
+  &middot; stage: <b id="stage" data-testid="stage">-</b>
+  <br><span class="note">Interviewer will say:</span> <span id="say" data-testid="say"></span>
+  <br><span class="note">Log file:</span> <span id="logfile" data-testid="log-file">-</span>
+</p>
+<div id="counter" data-testid="question-counter"></div>
+<div id="banner" role="alert" data-testid="inactivity-banner"></div>
+<audio id="remote" autoplay></audio>
+<pre id="log" data-testid="log"></pre>
+<script>
+const $ = (id) => document.getElementById(id);
+const log = (line) => { $('log').textContent += line + '\n'; $('log').scrollTop = $('log').scrollHeight; };
+const status = (s) => { $('status').textContent = s; };
+
+let ws, pc, micStream, ctx, analyser, micTimer = null;
+let lastBytesSent = 0, lastPacketsSent = 0, micSilentSince = null;
+
+// AMI-32: the name is mandatory (1-60 characters after trimming); the server refuses to start
+// without it (close 4422).
+function validName() { const n = $('name').value.trim(); return n.length >= 1 && n.length <= 60 ? n : null; }
+
+async function start() {
+  const name = validName();
+  if (!name) { status('enter your name to start'); return; }
+  $('start').disabled = true;
+  status('requesting microphone');
+  micStream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+  });
+  // Local level meter only (the audio itself goes out on the peer connection, not through here).
+  ctx = new AudioContext();
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+  ctx.createMediaStreamSource(micStream).connect(analyser);
+
+  pc = new RTCPeerConnection({ iceServers: [] });   // same host: no STUN/TURN needed
+  micStream.getTracks().forEach((t) => pc.addTrack(t, micStream));
+  pc.ontrack = (e) => { $('remote').srcObject = e.streams[0]; log('[rtc] interviewer track received'); };
+  pc.onconnectionstatechange = () => { $('peer').textContent = pc.connectionState; log('[rtc] ' + pc.connectionState); };
+  pc.onicecandidate = (e) => {
+    if (e.candidate && ws && ws.readyState === 1) ws.send(JSON.stringify({ event: 'ice', candidate: e.candidate.toJSON() }));
+  };
+
+  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/dev';
+  ws = new WebSocket(url);
+  status('connecting ' + url);
+  ws.onopen = async () => {
+    status('connected, negotiating audio');
+    $('end').disabled = false;
+    ws.send(JSON.stringify({ event: 'hello', name })); log('[sent] hello ' + name);
+    $('name').disabled = true;
+    const offer = await pc.createOffer({ offerToReceiveAudio: true });
+    await pc.setLocalDescription(offer);
+    ws.send(JSON.stringify({ event: 'offer', sdp: offer.sdp }));
+    log('[rtc] offer sent');
+    micTimer = setInterval(micReport, 1000);
+  };
+  ws.onmessage = (e) => onEvent(JSON.parse(e.data));
+  ws.onclose = (e) => {
+    status(e.code === 4422 ? 'name required: enter your name and start again' : 'socket closed (' + e.code + ')');
+    teardown();
+    if (e.code === 4422) { $('name').disabled = false; $('start').disabled = !validName(); }
+  };
+  ws.onerror = () => log('[ws] error');
+}
+
+async function micReport() {
+  if (!ws || ws.readyState !== 1 || !pc) return;
+  // "received user audio": what the mic delivers to the page (level from the analyser).
+  const buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  let sum = 0; for (const v of buf) sum += v * v;
+  const rms = Math.sqrt(sum / buf.length);
+  log('[audio] received user audio: 50 frames, rms=' + rms.toFixed(3));
+  // "sending user audio": what actually left on the peer connection (RTP stats, per second).
+  let bytes = 0, packets = 0;
+  const stats = await pc.getStats();
+  stats.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'audio') { bytes = r.bytesSent; packets = r.packetsSent; } });
+  log('[audio] sending user audio: ' + (packets - lastPacketsSent) + ' frames, ' + (bytes - lastBytesSent) + ' bytes');
+  lastBytesSent = bytes; lastPacketsSent = packets;
+  const now = Date.now();
+  if (rms < 0.002) {
+    if (micSilentSince === null) micSilentSince = now;
+    else if (now - micSilentSince >= 5000) { log('[mic] silent (rms < 0.002 for 5 s; is the mic muted?)'); micSilentSince = now; }
+  } else micSilentSince = null;
+}
+
+async function onEvent(ev) {
+  if (ev.event === 'answer') {
+    await pc.setRemoteDescription({ type: 'answer', sdp: ev.sdp });
+    log('[rtc] answer applied');
+    status('connected, waiting for the interviewer');
+    return;
+  }
+  if (ev.event === 'ice') {
+    try { await pc.addIceCandidate(ev.candidate); } catch (e) { log('[rtc] ice error ' + e); }
+    return;
+  }
+  if (ev.event === 'state') {
+    log('[state] ' + $('state').textContent + '→' + ev.state);
+    $('state').textContent = ev.state;
+    $('done').disabled = ev.state !== 'listening';  // AMI-40: only on the candidate's turn
+    if (ev.state === 'saying') $('banner').style.display = 'none';
+    return;
+  }
+  if (ev.event === 'say') {
+    $('say').textContent = ev.text ? '"' + ev.text + '"' : '(nothing)';
+    log('[say] ' + ev.kind + (ev.redelivered ? ' (re-delivered)' : '') + ': "' + ev.text + '"');
+    return;
+  }
+  if (ev.event === 'report') { log('[report]\n' + JSON.stringify(ev.report, null, 2)); return; }
+  if (ev.event === 'log_file') { $('logfile').textContent = ev.path; log('[log] this interview is logged to ' + ev.path); return; }
+  if (ev.event === 'timings') {
+    const st = (x) => x && x.n ? `avg=${x.avg}ms median=${x.median}ms p90=${x.p90}ms max=${x.max}ms n=${x.n}` : 'n=0';
+    const lines = [
+      `decisions=${ev.decisions} turns=${ev.turns} wall=${ev.wall_ms}ms`,
+      `brain wait (you waited): ${st(ev.brain_wait_ms)}`,
+      `check: ${st(ev.check_ms)}   flow: ${st(ev.flow_ms)} (failures=${ev.flow_failures}, deadline hits=${ev.flow_deadline_hits})`,
+      `grade: ${st(ev.grade_ms)}   analysis: ${ev.analysis_ms}ms`,
+      `live eos→tool_call: ${st(ev.eos_to_tool_ms)}   response→first audio: ${st(ev.response_to_audio_ms)}`,
+      `off_script=${ev.off_script_turns} interrupted=${ev.interrupted_turns} redeliveries=${ev.redeliveries} silenced=${ev.duplicates_silenced} fidelity min=${ev.fidelity_min} avg=${ev.fidelity_avg}`,
+    ];
+    for (const q of ev.questions || []) lines.push(`  ${q.question_id}: decisions=${q.decisions} follow_ups=${q.follow_ups} clarifies=${q.clarifies} score=${q.score}`);
+    log('[timings]\n' + lines.join('\n'));
+    return;
+  }
+  log('[event] ' + JSON.stringify(ev));
+  switch (ev.event) {
+    case 'progress':
+      if (ev.position > 0) $('counter').textContent = 'Question ' + ev.position + ' of ' + ev.total;
+      break;
+    case 'interrupted':
+      break;  // the server already dropped the unplayed audio; nothing to flush here
+    case 'stage':
+      $('stage').textContent = ev.stage;
+      if (ev.stage === 'feedback') status('preparing your feedback');
+      break;
+    case 'inactivity_warning':
+      $('banner').style.display = 'block';
+      $('banner').textContent = 'Are you still there? The interview ends in ' + Math.round(ev.seconds_left) + 's.';
+      break;
+    case 'ended':
+      status('ended: ' + ev.status);
+      $('banner').style.display = 'none';
+      teardown();
+      break;
+  }
+}
+
+function teardown() {
+  $('end').disabled = true;
+  $('done').disabled = true;
+  clearInterval(micTimer);
+  if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+  if (pc) { try { pc.close(); } catch (_) {} pc = null; }
+  if (ctx) { ctx.close(); ctx = null; }
+  if (ws && ws.readyState === 1) ws.close();
+  ws = null;
+}
+
+$('name').addEventListener('input', () => { $('start').disabled = !validName(); });
+$('start').onclick = () => start().catch((e) => { log('[error] ' + e); status('failed: ' + e.message); $('start').disabled = false; });
+// AMI-40: end your answer now instead of waiting for Live's silence detection.
+$('done').onclick = () => {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ event: 'done_answering' }));
+  log('[sent] done_answering');
+};
+$('end').onclick = () => {
+  if (!ws || ws.readyState !== 1) return;
+  $('end').disabled = true;  // one click: the server answers with `ended` at once
+  status('ending…');
+  ws.send(JSON.stringify({ event: 'end' }));
+  log('[sent] end');
+};
+</script>
+</body>
+</html>

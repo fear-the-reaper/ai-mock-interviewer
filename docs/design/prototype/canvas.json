@@ -1,0 +1,209 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-25T12:00:00Z"
+  },
+  "title": "Mock Interviewer layout prototype",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Prejoin.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "1 · Before you start",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RoomPhone.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Interview room, phone (plays the flow)",
+      "is_interactive": true
+    },
+    "Interviews.dc.html": {
+      "x": 0,
+      "y": 1320,
+      "w": 1440,
+      "h": 900,
+      "title": "4 · Interviews (Linear)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Editor.dc.html": {
+      "x": 1520,
+      "y": 1320,
+      "w": 1440,
+      "h": 1260,
+      "title": "5 · Edit interview, add questions on the go (Linear)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Report.dc.html": {
+      "x": 3040,
+      "y": 1320,
+      "w": 1440,
+      "h": 4300,
+      "title": "6 · Report: the evaluation, with progress across all your sessions",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Questions.dc.html": {
+      "x": 4560,
+      "y": 1320,
+      "w": 1440,
+      "h": 1100,
+      "title": "7 · Questions library (Linear)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Rubrics.dc.html": {
+      "x": 6080,
+      "y": 1320,
+      "w": 1440,
+      "h": 1000,
+      "title": "8 · Rubrics (Linear)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "QuestionsDark.dc.html": {
+      "x": 6080,
+      "y": 5300,
+      "w": 1440,
+      "h": 1100,
+      "title": "7 · Questions library, dark",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RubricsDark.dc.html": {
+      "x": 7600,
+      "y": 5300,
+      "w": 1440,
+      "h": 1000,
+      "title": "8 · Rubrics, dark",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PrejoinDark.dc.html": {
+      "x": 0,
+      "y": 5300,
+      "w": 1440,
+      "h": 900,
+      "title": "1 · Before you start, dark",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "InterviewsDark.dc.html": {
+      "x": 1520,
+      "y": 5300,
+      "w": 1440,
+      "h": 900,
+      "title": "4 · Interviews, dark",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EditorDark.dc.html": {
+      "x": 3040,
+      "y": 5300,
+      "w": 1440,
+      "h": 1260,
+      "title": "5 · Edit interview, dark",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ReportDark.dc.html": {
+      "x": 4560,
+      "y": 5300,
+      "w": 1440,
+      "h": 4300,
+      "title": "6 · Report, dark",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RoomB.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2 · Interview room: plays the whole flow (controls at the bottom)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RoomBSpeaking.dc.html": {
+      "x": 3510,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2 · speaking",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RoomBListening.dc.html": {
+      "x": 5030,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2 · listening",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RoomBThinking.dc.html": {
+      "x": 6550,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2 · thinking",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Prejoin.dc.html",
+    "RoomB.dc.html",
+    "RoomPhone.dc.html",
+    "RoomBSpeaking.dc.html",
+    "RoomBListening.dc.html",
+    "RoomBThinking.dc.html",
+    "Interviews.dc.html",
+    "Editor.dc.html",
+    "Report.dc.html",
+    "Questions.dc.html",
+    "Rubrics.dc.html",
+    "PrejoinDark.dc.html",
+    "InterviewsDark.dc.html",
+    "EditorDark.dc.html",
+    "ReportDark.dc.html",
+    "QuestionsDark.dc.html",
+    "RubricsDark.dc.html"
+  ],
+  "notes": {
+    "roomTitle": {
+      "x": 0,
+      "y": -320,
+      "text": "The interview",
+      "kind": "title1",
+      "maxW": 7990
+    },
+    "appTitle": {
+      "x": 0,
+      "y": 1000,
+      "text": "The app: Linear",
+      "kind": "title1",
+      "maxW": 9040
+    },
+    "darkTitle": {
+      "x": 0,
+      "y": 4990,
+      "text": "Dark mode (the room is always dark)",
+      "kind": "title1",
+      "maxW": 10560
+    }
+  },
+  "designSystems": []
+}

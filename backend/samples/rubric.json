@@ -1,0 +1,8 @@
+{
+  "title": "Backend mid-level",
+  "criteria": [
+    {"id": "depth", "name": "Technical depth", "weight": 2, "description": "Correct and specific; covers edge cases without being asked"},
+    {"id": "tradeoffs", "name": "Trade-offs", "weight": 1, "description": "Weighs alternatives and says why one fits"},
+    {"id": "clarity", "name": "Communication", "weight": 1, "description": "Structured, concise, easy to follow out loud"}
+  ]
+}

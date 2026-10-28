@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rubrics</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,textarea{font-family:inherit}
+.nav:hover,.rrow:hover,.ghost:hover,.step:hover{background:var(--hover)}
+.crit .rm{opacity:0}.crit:hover .rm,.crit:focus-within .rm{opacity:1}
+</style>
+</helmet>
+<div style="--hover: {{c.hover}}; width: 100%; min-height: 100vh; box-sizing: border-box; background: {{c.bg}}; color: {{c.ink}}; font-family: 'Geist', system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <nav aria-label="Main" style="flex: 0 0 232px; box-sizing: border-box; background: {{c.side}}; border-right: 1px solid {{c.line}}; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px">
+      <span style="width: 22px; height: 22px; border-radius: 6px; background: {{c.ink}}; color: {{c.bg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">M</span>
+      <span style="font-size: 14px; font-weight: 600">Mock Interviewer</span>
+    </div>
+    <a class="nav" href="Interviews.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h6"></path></svg>Interviews</a>
+    <a class="nav" href="Questions.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Questions</a>
+    <a class="nav" href="Rubrics.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; background: {{c.hover}}; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.ink}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>Rubrics</a>
+    <a class="nav" href="Report.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>Analysis</a>
+    <div style="flex: 1 1 auto"></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px">
+      <span style="width: 24px; height: 24px; border-radius: 50%; background: {{c.hover}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">HK</span>
+      <span style="font-size: 13px; color: {{c.sec}}">Hussain Khan</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 40px 96px">
+    <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Rubrics</h1>
+          <p style="margin: 0; font-size: 14px; color: {{c.sec}}">What every answer is scored on. Each interview uses one rubric.</p>
+        </div>
+        <button onClick="{{newRubric}}" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>New rubric</button>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+
+        <div role="list" aria-label="Your rubrics" style="flex: 0 0 240px; display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{list}}" as="r" hint-placeholder-count="3">
+            <button role="listitem" class="rrow" onClick="{{r.pick}}" aria-current="{{r.current}}" style="display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: {{r.bg}}; color: {{c.ink}}; cursor: pointer">
+              <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">{{r.name}}
+                <sc-if value="{{r.starter}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 4px; background: {{c.chip}}; color: {{c.sec}}">Starter</span></sc-if>
+              </span>
+              <span style="font-size: 12px; color: {{c.sec}}">{{r.meta}}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+              <label for="rname" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Rubric name</label>
+              <input id="rname" value="{{sel.name}}" style="border: 0; outline: 0; padding: 0; background: transparent; color: {{c.ink}}; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; width: 100%">
+            </sc-if>
+            <sc-if value="{{locked}}" hint-placeholder-val="{{false}}">
+              <h2 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em">{{sel.name}}</h2>
+            </sc-if>
+            <p style="margin: 0; font-size: 13px; color: {{c.sec}}">{{sel.used}}</p>
+          </div>
+
+          <sc-if value="{{locked}}" hint-placeholder-val="{{false}}">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid {{c.line}}; border-bottom: 1px solid {{c.line}}">
+              <span style="font-size: 13px; color: {{c.sec}}">Starter rubrics can’t be changed. Duplicate it to make your own copy.</span>
+              <button class="ghost" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 13px; font-weight: 500; cursor: pointer">Duplicate to edit</button>
+            </div>
+          </sc-if>
+
+          <section style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 112px 132px 28px; gap: 16px; align-items: end; padding: 0 0 8px; border-bottom: 1px solid {{c.line}}; font-size: 12px; font-weight: 600; color: {{c.ter}}">
+              <span>Criterion and what a 5 looks like</span>
+              <span style="text-align: center">Weight</span>
+              <span>Share of score</span>
+              <span></span>
+            </div>
+
+            <sc-for list="{{crit}}" as="k" hint-placeholder-count="4">
+              <div class="crit" style="display: grid; grid-template-columns: minmax(0, 1fr) 112px 132px 28px; gap: 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid {{c.line}}">
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                  <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+                    <input aria-label="Criterion name" value="{{k.name}}" onInput="{{k.setName}}" placeholder="Criterion name" style="border: 0; outline: 0; padding: 0; background: transparent; color: {{c.ink}}; font-size: 14px; font-weight: 600; width: 100%">
+                    <textarea aria-label="What a 5 looks like" rows="2" onInput="{{k.setDesc}}" placeholder="What a 5 looks like, in one or two sentences" style="box-sizing: border-box; width: 100%; resize: vertical; border: 1px solid {{c.field}}; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; font-size: 13px; line-height: 1.5; padding: 8px 10px">{{k.desc}}</textarea>
+                  </sc-if>
+                  <sc-if value="{{locked}}" hint-placeholder-val="{{false}}">
+                    <span style="font-size: 14px; font-weight: 600">{{k.name}}</span>
+                    <span style="font-size: 13px; line-height: 1.55; color: {{c.sec}}">{{k.desc}}</span>
+                  </sc-if>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: center; gap: 4px">
+                  <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+                    <button class="step" onClick="{{k.dec}}" aria-label="{{k.decLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 15px; cursor: pointer">−</button>
+                  </sc-if>
+                  <span style="min-width: 28px; text-align: center; font-family: 'Geist Mono', monospace; font-size: 14px; font-weight: 500">{{k.weight}}</span>
+                  <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+                    <button class="step" onClick="{{k.inc}}" aria-label="{{k.incLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 15px; cursor: pointer">+</button>
+                  </sc-if>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 6px">
+                  <span style="font-family: 'Geist Mono', monospace; font-size: 13px; font-weight: 500">{{k.share}}</span>
+                  <span style="display: block; height: 4px; border-radius: 2px; background: {{c.track}}; overflow: hidden"><span style="display: block; height: 100%; width: {{k.share}}; background: {{c.ink}}; transition: width 200ms cubic-bezier(0.23, 1, 0.32, 1)"></span></span>
+                </div>
+
+                <div>
+                  <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+                    <button class="rm ghost" onClick="{{k.remove}}" aria-label="{{k.rmLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: transparent; color: {{c.ter}}; font-size: 14px; cursor: pointer">✕</button>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+
+            <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+              <button class="ghost" onClick="{{addCrit}}" style="align-self: flex-start; margin-top: 8px; height: 32px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: {{c.accentText}}; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; cursor: pointer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>Add criterion</button>
+            </sc-if>
+          </section>
+
+          <section style="display: flex; flex-direction: column; gap: 8px; padding-left: 16px; border-left: 2px solid {{c.line}}">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 600">How the score is worked out</h3>
+            <p style="margin: 0; font-size: 13px; line-height: 1.6; color: {{c.sec}}">Every answer is scored 1 to 5 on each criterion. The overall score is the weighted average, so a criterion with weight 3 counts three times as much as one with weight 1.</p>
+            <p style="margin: 0; font-size: 13px; line-height: 1.6; color: {{c.sec}}">Example: {{example}} gives <span style="font-family: 'Geist Mono', monospace; font-weight: 500; color: {{c.ink}}">{{exampleScore}}</span> overall.</p>
+          </section>
+
+          <sc-if value="{{editable}}" hint-placeholder-val="{{true}}">
+            <div style="display: flex; gap: 8px">
+              <button style="height: 34px; padding: 0 16px; border-radius: 8px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; cursor: pointer">Save rubric</button>
+              <button class="ghost" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: {{c.sec}}; font-size: 13px; cursor: pointer">Discard changes</button>
+              <span style="flex: 1 1 auto"></span>
+              <button class="ghost" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: {{c.danger}}; font-size: 13px; font-weight: 500; cursor: pointer">Delete rubric</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      sel: 'backend',
+      seq: 10,
+      rubrics: [
+        { id: 'backend', name: 'Backend mid-level', starter: false, used: 'Used by Backend engineer, final round and System design screen', count: 2, crit: [
+          { id: 1, name: 'Technical depth', weight: 3, desc: 'Explains how and why, with real trade-offs and numbers, not only what.' },
+          { id: 2, name: 'Problem solving', weight: 2, desc: 'Breaks the problem down, states assumptions and checks edge cases.' },
+          { id: 3, name: 'Communication', weight: 2, desc: 'Clear structure, gets to the point and checks the listener is following.' },
+          { id: 4, name: 'Ownership', weight: 1, desc: 'Says what they personally did and what they changed afterwards.' },
+        ] },
+        { id: 'behav', name: 'Behavioural', starter: false, used: 'Used by Team lead screen', count: 1, crit: [
+          { id: 5, name: 'Structure', weight: 2, desc: 'Situation, task, action and result, in that order and briefly.' },
+          { id: 6, name: 'Impact', weight: 2, desc: 'Names a measurable result and their part in it.' },
+          { id: 7, name: 'Reflection', weight: 1, desc: 'Says what they learned and would do differently.' },
+        ] },
+        { id: 'general', name: 'General interview', starter: true, used: 'Used by 3 interviews · the default for new interviews', count: 3, crit: [
+          { id: 8, name: 'Relevance', weight: 1, desc: 'Answers the question that was asked.' },
+          { id: 9, name: 'Structure', weight: 1, desc: 'Easy to follow from start to finish.' },
+          { id: 10, name: 'Specificity', weight: 1, desc: 'Uses real examples and details rather than generalities.' },
+          { id: 11, name: 'Communication', weight: 1, desc: 'Clear, concise and confident.' },
+        ] },
+      ],
+    };
+  }
+  patchCrit(id, fn) {
+    this.setState({ rubrics: this.state.rubrics.map((r) => r.id !== this.state.sel ? r : { ...r, crit: fn(r.crit) }) });
+  }
+  renderVals() {
+    const dark = !!this.props.dark;
+    const c = dark
+      ? { bg: '#0F1012', side: '#0B0C0D', ink: '#EDEEF0', sec: '#A3A6AD', ter: '#8B8F97', line: '#24262A', hover: '#1A1B1E', chip: '#24262A', field: '#2C2E33', track: '#24262A', accent: '#5B93FF', accentText: '#7AA7FF', onAccent: '#0B0C0D', danger: '#F87171' }
+      : { bg: '#FFFFFF', side: '#FAFAFA', ink: '#0F1012', sec: '#5C5F66', ter: '#6B6F76', line: '#E8E8EB', hover: '#F2F2F4', chip: '#E8E8EB', field: '#D9DADE', track: '#EDEDF0', accent: '#2563EB', accentText: '#1D4ED8', onAccent: '#FFFFFF', danger: '#B91C1C' };
+    const sel = this.state.rubrics.find((r) => r.id === this.state.sel) || this.state.rubrics[0];
+    const total = sel.crit.reduce((s, k) => s + k.weight, 0) || 1;
+    const sample = [4, 3, 5, 3, 4, 2, 5];
+    const ex = sel.crit.map((k, i) => ({ name: k.name || 'Untitled', score: sample[i % sample.length], weight: k.weight }));
+    const exScore = ex.reduce((s, e) => s + e.score * e.weight, 0) / total;
+    const clamp = (n) => Math.max(1, Math.min(5, n));
+    return {
+      c,
+      editable: !sel.starter,
+      locked: sel.starter,
+      sel,
+      list: this.state.rubrics.map((r) => ({
+        ...r,
+        meta: `${r.crit.length} criteria · ${r.count} ${r.count === 1 ? 'interview' : 'interviews'}`,
+        current: r.id === sel.id ? 'true' : 'false',
+        bg: r.id === sel.id ? c.hover : 'transparent',
+        pick: () => this.setState({ sel: r.id }),
+      })),
+      crit: sel.crit.map((k) => ({
+        ...k,
+        share: `${Math.round((k.weight / total) * 100)}%`,
+        decLabel: `Lower weight of ${k.name || 'criterion'}`,
+        incLabel: `Raise weight of ${k.name || 'criterion'}`,
+        rmLabel: `Remove ${k.name || 'criterion'}`,
+        inc: () => this.patchCrit(k.id, (cs) => cs.map((x) => x.id === k.id ? { ...x, weight: clamp(x.weight + 1) } : x)),
+        dec: () => this.patchCrit(k.id, (cs) => cs.map((x) => x.id === k.id ? { ...x, weight: clamp(x.weight - 1) } : x)),
+        remove: () => this.patchCrit(k.id, (cs) => cs.filter((x) => x.id !== k.id)),
+        setName: (e) => { if (e && e.target) k.name = e.target.value; },
+        setDesc: (e) => { if (e && e.target) k.desc = e.target.value; },
+      })),
+      addCrit: () => {
+        const id = this.state.seq + 1;
+        this.setState({ seq: id });
+        this.patchCrit(id, (cs) => [...cs, { id, name: '', weight: 1, desc: '' }]);
+      },
+      newRubric: () => {
+        const id = `r${this.state.seq + 1}`;
+        this.setState({
+          seq: this.state.seq + 1,
+          sel: id,
+          rubrics: [...this.state.rubrics, { id, name: 'Untitled rubric', starter: false, used: 'Not used by any interview yet', count: 0, crit: [{ id: this.state.seq + 1, name: '', weight: 1, desc: '' }] }],
+        });
+      },
+      example: ex.map((e) => `${e.score} on ${e.name}`).join(', '),
+      exampleScore: exScore.toFixed(1),
+    };
+  }
+}
+</script>
+</body>
+</html>

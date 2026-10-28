@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit interview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,textarea,select{font-family:inherit}
+.nav:hover,.qrow:hover,.lib:hover{background:var(--hover)}
+.qrow .acts{opacity:0}.qrow:hover .acts,.qrow:focus-within .acts{opacity:1}
+.ghost:hover{background:var(--hover)}
+.pill{transition:background-color 120ms ease,color 120ms ease}
+.pill:hover{background:var(--chipHover);color:var(--ink)}
+.tok{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 4px 0 9px;border-radius:999px;font-size:12px;font-weight:500}
+</style>
+</helmet>
+<div style="--hover: {{c.hover}}; --chipHover: {{c.chipHover}}; --ink: {{c.ink}}; width: 100%; min-height: 100vh; box-sizing: border-box; background: {{c.bg}}; color: {{c.ink}}; font-family: 'Geist', system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <nav aria-label="Main" style="flex: 0 0 232px; box-sizing: border-box; background: {{c.side}}; border-right: 1px solid {{c.line}}; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px">
+      <span style="width: 22px; height: 22px; border-radius: 6px; background: {{c.ink}}; color: {{c.bg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">M</span>
+      <span style="font-size: 14px; font-weight: 600">Mock Interviewer</span>
+    </div>
+    <a class="nav" href="Interviews.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; background: {{c.hover}}; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.ink}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h6"></path></svg>Interviews</a>
+    <a class="nav" href="Questions.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Questions</a>
+    <a class="nav" href="Rubrics.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>Rubrics</a>
+    <a class="nav" href="Report.dc.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; color: {{c.sec}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>Analysis</a>
+    <div style="flex: 1 1 auto"></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px">
+      <span style="width: 24px; height: 24px; border-radius: 50%; background: {{c.hover}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">HK</span>
+      <span style="font-size: 13px; color: {{c.sec}}">Hussain Khan</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 80px">
+    <div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <div style="font-size: 13px; color: {{c.sec}}"><a href="Interviews.dc.html" style="color: {{c.sec}}; text-decoration: none">Interviews</a> <span style="color: {{c.ter}}">/</span> <span style="color: {{c.ink}}">Backend engineer, final round</span></div>
+        <div style="display: flex; gap: 8px">
+          <a href="Prejoin.dc.html" class="ghost" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{c.field}}; color: {{c.ink}}; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Start session</a>
+          <button style="height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; cursor: pointer">Save</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <label for="title" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Title</label>
+        <input id="title" value="Backend engineer, final round" style="border: 0; outline: 0; padding: 0; background: transparent; color: {{c.ink}}; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; width: 100%">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px; color: {{c.sec}}">
+          <label style="display: flex; align-items: center; gap: 8px">Rubric
+            <select style="height: 28px; border: 1px solid {{c.field}}; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; font-size: 13px; padding: 0 6px"><option>Backend mid-level</option><option>General interview</option></select></label>
+          <div style="display: flex; align-items: center; gap: 8px">Tags
+            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 3px 6px; border: 1px solid {{c.field}}; border-radius: 6px; width: 300px">
+              <span class="tok" style="background: {{c.chip}}; color: {{c.sec}}">system design<button aria-label="Remove tag system design" style="width: 16px; height: 16px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: {{c.ter}}; font-size: 10px; cursor: pointer">✕</button></span>
+              <span class="tok" style="background: {{c.chip}}; color: {{c.sec}}">backend<button aria-label="Remove tag backend" style="width: 16px; height: 16px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: {{c.ter}}; font-size: 10px; cursor: pointer">✕</button></span>
+              <input aria-label="Add a tag" placeholder="Add a tag" style="flex: 1 1 64px; min-width: 0; border: 0; outline: 0; background: transparent; color: {{c.ink}}; font-size: 13px"></span>
+          </div>
+        </div>
+      </div>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 style="margin: 0; font-size: 14px; font-weight: 600">Interviewer persona</h2>
+          <span style="font-size: 12px; color: {{c.ter}}">412 characters left</span>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: {{c.sec}}">Who is interviewing: name, role, company, tone. It shapes how the interviewer speaks and evaluates.</p>
+        <label for="persona" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Interviewer persona</label>
+        <textarea id="persona" rows="3" style="box-sizing: border-box; width: 100%; resize: vertical; border: 1px solid {{c.field}}; border-radius: 8px; background: {{c.bg}}; color: {{c.ink}}; font-size: 14px; line-height: 1.5; padding: 10px 12px">Daniel, a staff engineer at a payments company. Calm and precise; asks for numbers and trade-offs, never lectures.</textarea>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px">
+          <div style="display: flex; align-items: baseline; gap: 10px">
+            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Questions</h2>
+            <span style="font-size: 12px; color: {{c.ter}}">{{count}} of 15 · asked in this order after the introduction</span>
+          </div>
+          <button class="ghost" onClick="{{toggleLib}}" aria-expanded="{{libOpen}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{c.field}}; background: transparent; color: {{c.ink}}; font-size: 13px; font-weight: 500; cursor: pointer">Add from library</button>
+        </div>
+
+        <sc-if value="{{libOpen}}" hint-placeholder-val="{{false}}">
+          <div style="border-top: 1px solid {{c.line}}; border-bottom: 1px solid {{c.line}}; padding: 8px 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 12px; color: {{c.ter}}; padding: 4px 12px">Your library, not yet in this interview</span>
+            <sc-for list="{{library}}" as="l" hint-placeholder-count="2">
+              <button class="lib" onClick="{{l.add}}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: {{c.ink}}; font-size: 13px; cursor: pointer">
+                <span>{{l.text}}</span>
+                <span style="display: flex; align-items: center; gap: 10px; white-space: nowrap">
+                  <sc-for list="{{l.tagList}}" as="t" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: {{c.chip}}; color: {{c.sec}}; font-size: 12px; font-weight: 500">{{t}}</span></sc-for>
+                  <span style="font-size: 12px; font-weight: 500; color: {{c.accentText}}">Add</span>
+                </span>
+              </button>
+            </sc-for>
+            <sc-if value="{{libEmpty}}" hint-placeholder-val="{{false}}">
+              <span style="font-size: 13px; color: {{c.sec}}; padding: 8px 12px">All your questions are already in this interview. Write a new one below.</span>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+          <sc-for list="{{questions}}" as="q" hint-placeholder-count="4">
+            <li class="qrow" style="display: grid; grid-template-columns: 16px 24px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px; border-bottom: 1px solid {{c.line}}; border-radius: 0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="{{c.ter}}" aria-hidden="true" style="margin-top: 2px"><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="6" r="1.5"></circle><circle cx="9" cy="12" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle><circle cx="9" cy="18" r="1.5"></circle><circle cx="15" cy="18" r="1.5"></circle></svg>
+              <span style="font-size: 13px; font-family: 'Geist Mono', monospace; color: {{c.ter}}; padding-top: 1px">{{q.n}}</span>
+              <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span style="font-size: 14px; line-height: 1.45">{{q.text}}</span>
+                <span style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{q.tagList}}" as="t" hint-placeholder-count="2"><a class="pill" href="Questions.dc.html" style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: {{c.chip}}; color: {{c.sec}}; font-size: 12px; font-weight: 500; text-decoration: none">{{t}}</a></sc-for>
+                </span>
+              </span>
+              <span class="acts" style="display: flex; gap: 2px">
+                <button aria-label="Edit question" class="ghost" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: {{c.sec}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button>
+                <button aria-label="Remove from this interview" onClick="{{q.remove}}" class="ghost" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: {{c.sec}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+              </span>
+            </li>
+          </sc-for>
+        </ol>
+
+        <sc-if value="{{composerClosed}}" hint-placeholder-val="{{false}}">
+          <button class="ghost" onClick="{{openComposer}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; margin-top: 4px; border: 0; border-radius: 6px; background: transparent; color: {{c.accentText}}; font-size: 13px; font-weight: 500; cursor: pointer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>Add a new question</button>
+        </sc-if>
+
+        <sc-if value="{{composerOpen}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px 0 4px 52px; border-bottom: 1px solid {{c.line}}">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="newq" style="font-size: 13px; font-weight: 500">New question</label>
+              <textarea id="newq" rows="2" placeholder="Write the question as the interviewer would ask it" style="box-sizing: border-box; width: 100%; resize: vertical; border: 1px solid {{c.accent}}; border-radius: 8px; background: {{c.bg}}; color: {{c.ink}}; font-size: 14px; line-height: 1.5; padding: 10px 12px">How do you decide what to cut when a launch date can’t move?</textarea>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 13px; font-weight: 500">Key points <span style="font-weight: 400; color: {{c.ter}}">· private, never shown or hinted to the candidate</span></span>
+              <ul style="margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: {{c.sec}}">
+                <li>Separates must-haves from nice-to-haves with a reason</li>
+                <li>Talks to the people affected before cutting</li>
+              </ul>
+              <button class="ghost" style="align-self: flex-start; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: {{c.sec}}; font-size: 12px; cursor: pointer">+ Add key point</button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{c.sec}}">Tags
+              <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 3px 6px; border: 1px solid {{c.field}}; border-radius: 6px; width: 320px">
+              <span class="tok" style="background: {{c.chip}}; color: {{c.sec}}">prioritisation<button aria-label="Remove tag prioritisation" style="width: 16px; height: 16px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: {{c.ter}}; font-size: 10px; cursor: pointer">✕</button></span>
+              <span class="tok" style="background: {{c.chip}}; color: {{c.sec}}">behavioural<button aria-label="Remove tag behavioural" style="width: 16px; height: 16px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: {{c.ter}}; font-size: 10px; cursor: pointer">✕</button></span>
+              <input aria-label="Add a tag" placeholder="Add a tag" style="flex: 1 1 64px; min-width: 0; border: 0; outline: 0; background: transparent; color: {{c.ink}}; font-size: 13px"></span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center">
+              <button onClick="{{addNew}}" style="height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font-size: 13px; font-weight: 600; cursor: pointer">Add question</button>
+              <button onClick="{{closeComposer}}" class="ghost" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: {{c.sec}}; font-size: 13px; cursor: pointer">Cancel</button>
+              <span style="font-size: 12px; color: {{c.ter}}">Saved to your question library too</span>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      composer: true,
+      libOpen: false,
+      qs: [
+        { id: 'q1', text: 'Tell me about a production incident you owned end to end. What did you change afterwards?', tags: 'incidents · behavioural' },
+        { id: 'q2', text: 'How would you rate-limit a public API that runs on several instances?', tags: 'system design · backend' },
+        { id: 'q3', text: 'Walk me through how you would design an idempotent payments endpoint.', tags: 'system design · payments' },
+        { id: 'q4', text: 'Tell me about a technical disagreement with a teammate and how it ended.', tags: 'behavioural' },
+      ],
+      lib: [
+        { id: 'l1', text: 'When would you add an index to a table, and how do you choose its shape?', tags: 'databases' },
+        { id: 'l2', text: 'How would you handle failures when processing jobs from a queue?', tags: 'system design' },
+      ],
+    };
+  }
+  renderVals() {
+    const dark = !!this.props.dark;
+    const c = dark
+      ? { bg: '#0F1012', side: '#0B0C0D', ink: '#EDEEF0', sec: '#A3A6AD', ter: '#8B8F97', line: '#24262A', hover: '#1A1B1E', field: '#2C2E33', accent: '#5B93FF', onAccent: '#0B0C0D', accentText: '#7BA7FF', chip: '#1F2023', chipHover: '#2A2C30' }
+      : { bg: '#FFFFFF', side: '#FAFAFA', ink: '#0F1012', sec: '#5C5F66', ter: '#6B6F76', line: '#E8E8EB', hover: '#F2F2F4', field: '#D9DADE', accent: '#2563EB', onAccent: '#FFFFFF', accentText: '#2563EB', chip: '#F0F0F2', chipHover: '#E4E4E8' };
+    const qs = this.state.qs;
+    return {
+      c,
+      count: String(qs.length),
+      questions: qs.map((q, i) => ({
+        ...q,
+        n: String(i + 1),
+        tagList: q.tags.split(' · '),
+        remove: () => this.setState({ qs: this.state.qs.filter((x) => x.id !== q.id), lib: [...this.state.lib, q] }),
+      })),
+      library: this.state.lib.map((l) => ({
+        ...l,
+        tagList: l.tags.split(' · '),
+        add: () => this.setState({ qs: [...this.state.qs, l], lib: this.state.lib.filter((x) => x.id !== l.id) }),
+      })),
+      libOpen: this.state.libOpen,
+      libEmpty: this.state.lib.length === 0,
+      toggleLib: () => this.setState({ libOpen: !this.state.libOpen }),
+      composerOpen: this.state.composer,
+      composerClosed: !this.state.composer,
+      openComposer: () => this.setState({ composer: true }),
+      closeComposer: () => this.setState({ composer: false }),
+      addNew: () => this.setState({
+        composer: false,
+        qs: [...this.state.qs, { id: 'n' + Date.now(), text: 'How do you decide what to cut when a launch date can’t move?', tags: 'prioritisation · behavioural' }],
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

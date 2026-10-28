@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interview room, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fade{transition:opacity 180ms ease,transform 240ms cubic-bezier(.23,1,.32,1)}
+.wave{display:flex;align-items:center;gap:3px;height:22px;transition:color 300ms ease}
+.wave span{display:block;width:3px;height:22px;border-radius:2px;background:currentColor;animation:wv .8s ease-in-out infinite alternate}
+.wave.thinking span{animation:wv .8s ease-in-out infinite alternate,th 1.4s ease-in-out infinite}
+@keyframes wv{from{transform:scaleY(.1)}to{transform:scaleY(var(--s))}}
+@keyframes th{0%,100%{opacity:.2}50%{opacity:1}}
+.lvl span{display:block;width:3px;border-radius:2px;background:#5B93FF;animation:lv .7s ease-in-out infinite alternate}
+@keyframes lv{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion: reduce){.wave span,.lvl span{animation:none;transform:scaleY(var(--s))}.fade{transition:opacity 120ms ease}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0F1012; color: #EDEEF0; font-family: 'Geist', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="flex: 0 0 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px 0 20px; border-bottom: 1px solid #1F2023">
+    <span style="font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">General interview</span>
+    <div style="display: flex; align-items: center; gap: 6px">
+      <span style="font-size: 14px; font-variant-numeric: tabular-nums; color: #A3A6AD">{{clock}}</span>
+      <button style="height: 40px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #F87171; font-size: 14px; font-weight: 500">End</button>
+    </div>
+  </header>
+
+  <section style="flex: 1 1 auto; min-height: 0; padding: 32px 20px 0; display: flex; flex-direction: column; gap: 28px">
+    <p class="fade" style="margin: 0; font-size: 26px; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; text-wrap: pretty; opacity: {{qOp}}; transform: {{qTf}}">{{question}}</p>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 12px" aria-live="polite">
+        <span style="width: 32px; height: 32px; border-radius: 50%; background: #1B2A45; color: #A8C5FF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">M</span>
+        <span style="display: flex; align-items: center; gap: 7px">
+          <span style="font-size: 15px; font-weight: 500">Maya</span>
+          <span aria-hidden="true" style="width: 4px; height: 4px; border-radius: 50%; background: #8B8F97"></span>
+          <span class="fade" style="display: inline-block; min-width: 64px; font-size: 15px; color: #A3A6AD; opacity: {{lOp}}; transform: {{lTf}}">{{stateLabel}}</span>
+        </span>
+        <span class="{{waveClass}}" style="color: {{waveColor}}" aria-hidden="true">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="10"><span style="--s: {{b.s}}; animation-delay: {{b.d}}"></span></sc-for>
+        </span>
+      </div>
+      <span class="fade" style="font-size: 13px; color: #8B8F97; padding-left: 44px; opacity: {{hintOp}}">Maya replies when you stop speaking.</span>
+    </div>
+  </section>
+
+  <div style="flex: 0 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 16px 20px 28px">
+    <div style="display: flex; gap: 12px">
+      <button onClick="{{toggleMic}}" aria-label="{{micLabel}}" aria-pressed="{{micOff}}" style="width: 52px; height: 52px; border-radius: 50%; border: 0; background: {{micBg}}; color: {{micFg}}; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{micOn}}" hint-placeholder-val="{{true}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg></sc-if>
+        <sc-if value="{{micOff}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="22" y1="2" y2="22"></line><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"></path><path d="M5 10v2a7 7 0 0 0 12 5"></path><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path><path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg></sc-if>
+      </button>
+      <button onClick="{{toggleCam}}" aria-label="{{camLabel}}" aria-pressed="{{camOff}}" style="width: 52px; height: 52px; border-radius: 50%; border: 0; background: {{camBg}}; color: {{camFg}}; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{camOn}}" hint-placeholder-val="{{true}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg></sc-if>
+        <sc-if value="{{camOff}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"></path><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"></path><path d="m2 2 20 20"></path></svg></sc-if>
+      </button>
+    </div>
+    <div style="position: relative; width: 120px; height: 160px; border-radius: 12px; overflow: hidden; background: #1F2023">
+      <sc-if value="{{camOn}}" hint-placeholder-val="{{true}}">
+        <svg viewBox="0 0 120 160" width="120" height="160" aria-hidden="true" style="display: block"><rect width="120" height="160" fill="#2A2C30"></rect><circle cx="60" cy="64" r="22" fill="#5C5F66"></circle><path d="M18 160c3-36 20-54 42-54s39 18 42 54z" fill="#5C5F66"></path></svg>
+      </sc-if>
+      <sc-if value="{{camOff}}" hint-placeholder-val="{{false}}">
+        <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center"><span style="width: 44px; height: 44px; border-radius: 50%; background: #2A2C30; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 500">H</span></div>
+      </sc-if>
+      <span style="position: absolute; left: 8px; bottom: 7px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500">You
+        <span class="lvl fade" style="display: flex; align-items: center; gap: 2px; height: 10px; opacity: {{youOp}}" aria-hidden="true"><span style="height: 6px"></span><span style="height: 10px; animation-delay: .15s"></span><span style="height: 8px; animation-delay: .3s"></span></span>
+        <sc-if value="{{micOff}}" hint-placeholder-val="{{false}}"><span style="color: #F87171">Mic off</span></sc-if>
+      </span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["speaking","listening","thinking"],"default":"speaking"},"demo":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 0, outQ: false, outL: false, micOff: false, camOff: false };
+    this.timer = null;
+    this.started = false;
+    this.Q = {
+      q2: 'Thanks. You mentioned moving the hospital modules to the cloud. Tell me about a challenge you faced there, and how you handled it.',
+      f2: 'What would you do differently if you ran that migration again?',
+      q3: 'Tell me about a time you disagreed with a teammate. How did you work it out?',
+    };
+    this.STEPS = [
+      { st: 'speaking', q: 'q2', ms: 3800, clock: '3:12' },
+      { st: 'listening', q: 'q2', ms: 4200, clock: '3:24' },
+      { st: 'thinking', q: 'q2', ms: 2800, clock: '4:41' },
+      { st: 'speaking', q: 'f2', ms: 3800, clock: '4:44' },
+      { st: 'listening', q: 'f2', ms: 3600, clock: '4:52' },
+      { st: 'thinking', q: 'f2', ms: 2800, clock: '5:38' },
+      { st: 'speaking', q: 'q3', ms: 4200, clock: '5:41' },
+      { st: 'listening', q: 'q3', ms: 3600, clock: '5:52' },
+    ];
+  }
+  componentWillUnmount() { clearTimeout(this.timer); clearTimeout(this.swap); }
+  schedule() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.goTo((this.state.step + 1) % this.STEPS.length), this.STEPS[this.state.step].ms);
+  }
+  goTo(i) {
+    const cur = this.STEPS[this.state.step];
+    const nxt = this.STEPS[i];
+    this.setState({ outQ: cur.q !== nxt.q, outL: cur.st !== nxt.st });
+    this.swap = setTimeout(() => {
+      this.setState({ step: i, outQ: false, outL: false });
+      this.schedule();
+    }, 170);
+  }
+  renderVals() {
+    const demo = this.props.demo !== false;
+    if (demo && !this.started) { this.started = true; setTimeout(() => this.schedule(), 0); }
+    const s = demo ? this.STEPS[this.state.step] : { st: this.props.state || 'speaking', q: 'q2', clock: '3:12' };
+    const st = s.st;
+    const micOff = this.state.micOff;
+    const camOff = this.state.camOff;
+    const shape = [0.5, 0.8, 0.6, 1, 0.7, 0.95, 0.55, 0.85, 0.45, 0.6];
+    const hide = 'translateY(-4px)';
+    return {
+      clock: s.clock,
+      question: this.Q[s.q],
+      qOp: this.state.outQ ? '0' : '1',
+      qTf: this.state.outQ ? hide : 'none',
+      stateLabel: st,
+      lOp: this.state.outL ? '0' : '1',
+      lTf: this.state.outL ? hide : 'none',
+      hintOp: st === 'listening' ? '1' : '0',
+      youOp: st === 'listening' && !micOff ? '1' : '0',
+      waveClass: `wave ${st}`,
+      waveColor: st === 'speaking' ? '#5B93FF' : st === 'thinking' ? '#A3A6AD' : '#5C5F66',
+      bars: shape.map((v, i) => ({ s: String(st === 'speaking' ? v : 0.14), d: st === 'thinking' ? `${(i * 0.07).toFixed(2)}s` : `${(-((i * 37) % 9) / 10).toFixed(1)}s` })),
+      micOn: !micOff, micOff,
+      camOn: !camOff, camOff,
+      micBg: micOff ? '#E5484D' : '#1F2023',
+      micFg: micOff ? '#FFFFFF' : '#EDEEF0',
+      camBg: camOff ? '#E5484D' : '#1F2023',
+      camFg: camOff ? '#FFFFFF' : '#EDEEF0',
+      micLabel: micOff ? 'Turn on microphone' : 'Turn off microphone',
+      camLabel: camOff ? 'Turn on camera' : 'Turn off camera',
+      toggleMic: () => this.setState({ micOff: !this.state.micOff }),
+      toggleCam: () => this.setState({ camOff: !this.state.camOff }),
+    };
+  }
+}
+</script>
+</body>
+</html>

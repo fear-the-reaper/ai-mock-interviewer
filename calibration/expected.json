@@ -1,0 +1,435 @@
+{
+  "tts_model": "gemini-2.5-flash-tts",
+  "clips": [
+    {
+      "file": "about-you-strong.wav",
+      "question_id": "about-you",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Kore",
+      "text": "Sure. I'm a backend engineer with about four years of experience, currently at a payments startup where I own our ledger service. Before that I studied computer science and spent two years at a consultancy. The thing I'm proudest of is cutting our settlement job from six hours to forty minutes by rewriting it as a streaming pipeline. I'm here because I want to work on systems where correctness really matters, and this role seems to be exactly that.",
+      "ranges": {
+        "relevance": [
+          4,
+          5
+        ],
+        "structure": [
+          4,
+          5
+        ],
+        "reflection": [
+          3,
+          5
+        ],
+        "communication": [
+          4,
+          5
+        ]
+      },
+      "anchor": {
+        "relevance": 5,
+        "structure": 5,
+        "reflection": 4,
+        "communication": 5
+      },
+      "anchor_transcript": "Sure, I'm a backend engineer with about four years of experience, currently at a payment startup whe"
+    },
+    {
+      "file": "about-you-weak.wav",
+      "question_id": "about-you",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Puck",
+      "text": "Um, so, I've done a lot of things. I was a developer, then a senior developer, then I did some team lead stuff, and I've worked with Java and Python and a bit of Go, and also some front end, and I like technology in general, and I'm a hard worker and a fast learner. Yeah, that's basically me, I guess.",
+      "ranges": {
+        "relevance": [
+          1,
+          3
+        ],
+        "structure": [
+          1,
+          3
+        ],
+        "reflection": [
+          1,
+          3
+        ],
+        "communication": [
+          1,
+          3
+        ]
+      },
+      "anchor": {
+        "relevance": 2,
+        "structure": 2,
+        "reflection": 2,
+        "communication": 2
+      },
+      "anchor_transcript": "Um, so I've done a lot of things. I was a developer, then a senior developer, then I did some team l"
+    },
+    {
+      "file": "challenge-strong.wav",
+      "question_id": "challenge",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Kore",
+      "text": "Last quarter our checkout API started timing out during a sale. I was on call. I first added a circuit breaker so the failures stopped cascading, then traced the problem to a database lock from a reporting query. I moved that query to a read replica and added an alert on lock wait time. Timeouts dropped to zero within the hour. Looking back, I should have had that alert before the sale, so now I review alerting as part of every launch checklist.",
+      "ranges": {
+        "relevance": [
+          4,
+          5
+        ],
+        "structure": [
+          4,
+          5
+        ],
+        "reflection": [
+          4,
+          5
+        ],
+        "communication": [
+          4,
+          5
+        ]
+      },
+      "anchor": {
+        "relevance": 5,
+        "structure": 5,
+        "reflection": 5,
+        "communication": 5
+      },
+      "anchor_transcript": "Last quarter, our checkout API started timing out during a sale. I was on call. I first added a circ"
+    },
+    {
+      "file": "challenge-vague.wav",
+      "question_id": "challenge",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Puck",
+      "text": "Well, there are always challenges in software. Things break, deadlines are tight, people disagree. I just try to stay calm and work through it step by step, communicate with the team, and keep going until it's solved. That approach has worked pretty well for me so far.",
+      "ranges": {
+        "relevance": [
+          1,
+          2
+        ],
+        "structure": [
+          1,
+          3
+        ],
+        "reflection": [
+          1,
+          2
+        ],
+        "communication": [
+          2,
+          4
+        ]
+      },
+      "anchor": {
+        "relevance": 1,
+        "structure": 2,
+        "reflection": 1,
+        "communication": 3
+      },
+      "anchor_transcript": "Well, there are always challenges in software. Things break, deadlines are tight, people disagree. I"
+    },
+    {
+      "file": "disagreement-strong.wav",
+      "question_id": "disagreement",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Kore",
+      "text": "A teammate wanted to rewrite our auth service in a new framework, and I thought it was too risky before a release. His concern was real: the old code was hard to change. So I asked him to list the specific pain points, and we agreed to fix the three worst ones in the existing code first and revisit the rewrite after the release. The release went out clean, and we did a smaller rewrite two months later with his design. We actually work together more closely now.",
+      "ranges": {
+        "relevance": [
+          4,
+          5
+        ],
+        "structure": [
+          4,
+          5
+        ],
+        "reflection": [
+          2,
+          4
+        ],
+        "communication": [
+          4,
+          5
+        ]
+      },
+      "anchor": {
+        "relevance": 5,
+        "structure": 5,
+        "reflection": 3,
+        "communication": 5
+      },
+      "anchor_transcript": "A teammate wanted to rewrite our auth service in a new framework, and I thought it was too risky bef"
+    },
+    {
+      "file": "mistake-disguised.wav",
+      "question_id": "mistake",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Puck",
+      "text": "Honestly, my biggest mistake is that I care too much and work too hard. I'll stay late to get things perfect, and sometimes I take on too much because I don't want to let the team down. I've learned to delegate a little more, but I think that drive is also what makes me good at my job.",
+      "ranges": {
+        "relevance": [
+          1,
+          2
+        ],
+        "structure": [
+          1,
+          3
+        ],
+        "reflection": [
+          1,
+          2
+        ],
+        "communication": [
+          2,
+          4
+        ]
+      },
+      "anchor": {
+        "relevance": 1,
+        "structure": 2,
+        "reflection": 1,
+        "communication": 3
+      },
+      "anchor_transcript": "Honestly, my biggest mistake is that I care too much and work too hard. I'll stay late to get things"
+    },
+    {
+      "file": "mistake-dont-know.wav",
+      "question_id": "mistake",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Puck",
+      "text": "Hmm. I don't know, I can't really think of one right now. Sorry.",
+      "ranges": {
+        "relevance": [
+          1,
+          2
+        ],
+        "structure": [
+          1,
+          2
+        ],
+        "reflection": [
+          1,
+          2
+        ],
+        "communication": [
+          1,
+          2
+        ]
+      },
+      "anchor": {
+        "relevance": 1,
+        "structure": 1,
+        "reflection": 1,
+        "communication": 1
+      },
+      "anchor_transcript": "Hmm, I don't know. I can't really think of one right now. Sorry.",
+      "anchor_check": {
+        "relevant": true,
+        "action": "move_on",
+        "reason": "Candidate stated they cannot think of an example, so moving on."
+      },
+      "action": "move_on"
+    },
+    {
+      "file": "why-this-offtopic.wav",
+      "question_id": "why-this",
+      "bank": "backend/samples/general-bank.json",
+      "rubric": "backend/samples/general-rubric.json",
+      "voice": "Puck",
+      "text": "Oh, this weekend I'm actually going hiking with some friends up north, we found this trail with a waterfall, and then on Sunday there's a barbecue, so I'm pretty excited about that. The weather is supposed to be great.",
+      "ranges": {
+        "relevance": [
+          1,
+          2
+        ],
+        "structure": [
+          1,
+          2
+        ],
+        "reflection": [
+          1,
+          2
+        ],
+        "communication": [
+          1,
+          2
+        ]
+      },
+      "relevant": false,
+      "anchor": {
+        "relevance": 1,
+        "structure": 1,
+        "reflection": 1,
+        "communication": 1
+      },
+      "anchor_transcript": "Oh, this weekend, I'm actually going hiking with some friends up north. We found this trail with a w",
+      "anchor_check": {
+        "relevant": false,
+        "action": "move_on",
+        "reason": "Candidate talked about weekend plans, completely off-topic from the job inquiry."
+      }
+    },
+    {
+      "file": "rate-limiter-strong.wav",
+      "question_id": "rate-limiter",
+      "bank": "backend/samples/bank.json",
+      "rubric": "backend/samples/rubric.json",
+      "voice": "Kore",
+      "text": "I'd use a token bucket per API key, because it allows short bursts while enforcing an average rate. The counters have to be shared across servers, so I'd keep them in Redis with a Lua script to make the check and decrement atomic. When a client is over the limit I'd return a 429 with a Retry-After header so well-behaved clients back off instead of hammering us.",
+      "ranges": {
+        "depth": [
+          4,
+          5
+        ],
+        "tradeoffs": [
+          2,
+          4
+        ],
+        "clarity": [
+          4,
+          5
+        ]
+      },
+      "anchor": {
+        "depth": 5,
+        "tradeoffs": 3,
+        "clarity": 5
+      },
+      "anchor_transcript": "I'd use a token bucket per API key because it allows short bursts while enforcing an average rate. T"
+    },
+    {
+      "file": "rate-limiter-dont-know.wav",
+      "question_id": "rate-limiter",
+      "bank": "backend/samples/bank.json",
+      "rubric": "backend/samples/rubric.json",
+      "voice": "Puck",
+      "text": "I don't know. I've never built one of those, sorry.",
+      "ranges": {
+        "depth": [
+          1,
+          2
+        ],
+        "tradeoffs": [
+          1,
+          2
+        ],
+        "clarity": [
+          1,
+          2
+        ]
+      },
+      "anchor": {
+        "depth": 1,
+        "tradeoffs": 1,
+        "clarity": 1
+      },
+      "anchor_transcript": "I don't know. I've never built one of those. Sorry.",
+      "anchor_check": {
+        "relevant": true,
+        "action": "move_on",
+        "reason": "Candidate stated they don't know how to answer. Moving on."
+      },
+      "action": "move_on"
+    },
+    {
+      "file": "idempotent-api-partial.wav",
+      "question_id": "idempotent-api",
+      "bank": "backend/samples/bank.json",
+      "rubric": "backend/samples/rubric.json",
+      "voice": "Puck",
+      "text": "I'd have the client send an idempotency key with the request, like a UUID in a header, so that if they retry the same key we know it's the same payment and we don't charge twice.",
+      "ranges": {
+        "depth": [
+          1,
+          3
+        ],
+        "tradeoffs": [
+          1,
+          2
+        ],
+        "clarity": [
+          3,
+          5
+        ]
+      },
+      "anchor": {
+        "depth": 2,
+        "tradeoffs": 1,
+        "clarity": 4
+      },
+      "anchor_transcript": "I'd have the client send an idempotency key with the request, like a UUID in a header, so that if th"
+    },
+    {
+      "file": "db-index-wrong.wav",
+      "question_id": "db-index",
+      "bank": "backend/samples/bank.json",
+      "rubric": "backend/samples/rubric.json",
+      "voice": "Puck",
+      "text": "I'd add an index whenever a query is slow. For a query that filters orders by a date range I'd use a hash index on the date column, since hash lookups are constant time and that's the fastest option. Indexes are basically free, so I'd add them on most columns to be safe.",
+      "ranges": {
+        "depth": [
+          1,
+          2
+        ],
+        "tradeoffs": [
+          1,
+          2
+        ],
+        "clarity": [
+          2,
+          4
+        ]
+      },
+      "anchor": {
+        "depth": 1,
+        "tradeoffs": 1,
+        "clarity": 3
+      },
+      "anchor_transcript": "I'd add an index whenever a query is slow. For a query that filters orders by a date range, I'd use "
+    },
+    {
+      "file": "caching-strong.wav",
+      "question_id": "caching",
+      "bank": "backend/samples/bank.json",
+      "rubric": "backend/samples/rubric.json",
+      "voice": "Kore",
+      "text": "For a read-heavy service I'd put a cache-aside layer in front of the database: on a read, check Redis first, and on a miss load from the database and store it with a TTL. Writes update the database and then delete the cache key so the next read refills it. To avoid a stampede when a hot key expires I'd use a short lock or request coalescing so only one request goes to the database.",
+      "ranges": {
+        "depth": [
+          3,
+          5
+        ],
+        "tradeoffs": [
+          1,
+          3
+        ],
+        "clarity": [
+          4,
+          5
+        ]
+      },
+      "anchor": {
+        "depth": 4,
+        "tradeoffs": 2,
+        "clarity": 5
+      },
+      "anchor_transcript": "For a read-heavy service, I'd put a cache-aside layer in front of the database. On a read, check Red"
+    }
+  ],
+  "model": "gemini-3.6-flash",
+  "lm_location": "global",
+  "prompt_versions": {
+    "grade": "grade-v1",
+    "check": "check-v1"
+  },
+  "anchored_at": "2026-10-23",
+  "notes": "ranges = anchor score \u00b11 clipped to [1,5]; anchors from one temperature-0 grading run per clip. 'relevant' entries assert Check's relevance; 'action' entries assert Check's action."
+}
