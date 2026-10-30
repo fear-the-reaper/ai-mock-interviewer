@@ -235,6 +235,8 @@
 			joinedAt: Date.now(),
 			log: room.log
 		};
+		// asked for now, used when the socket opens: the peer is built with the backend's list
+		const ice = svc.iceServers(log);
 		try {
 			const token = await svc.accessToken();
 			const url = svc.wsUrl();
@@ -246,7 +248,9 @@
 				handlers: {
 					onOpen: () => {
 						log('[ws] open ' + url);
-						rtc.offer((s) => sock?.send(s), remote ?? null).catch((e) => fail(String(e)));
+						void ice
+							.then((servers) => rtc.offer((s) => sock?.send(s), remote ?? null, servers))
+							.catch((e) => fail(String(e)));
 						ticker = setInterval(tick, 1000);
 					},
 					onEvent: handle,

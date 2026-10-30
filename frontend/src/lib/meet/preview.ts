@@ -146,6 +146,7 @@ export function previewServices(state: PreviewState, persona = PREVIEW_PERSONA):
 			interviewId: 1
 		}),
 		accessToken: async () => null,
-		wsUrl: () => 'preview://room'
+		wsUrl: () => 'preview://room',
+		iceServers: async () => []
 	};
 }

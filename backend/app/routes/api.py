@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.auth import account_name, greeting_name
+from app.config import get_settings
 from app.db import DEFAULT_LIMIT, MAX_LIMIT, Db, get_db, is_fk_violation, with_shared
 from app.delivery import delivery_summary
 from app.interview_model import (
@@ -28,6 +29,7 @@ from app.interview_model import (
 from app.lm.opening import write_opening
 from app.log import get_logger
 from app.models import AnalysisOutput, QuestionResult, Report, Rubric
+from app.netconfig import ice_servers
 from app.practise import practise_next
 from app.progress import criterion_names, improvement_id
 from app.routes.deps import current_claims, current_user_id
@@ -65,6 +67,18 @@ def _tag(tag: str | None) -> str | None:
 
 def _in_use(detail: str, interviews: list[int]) -> JSONResponse:
     return JSONResponse(status_code=409, content={"detail": detail, "interviews": interviews})
+
+
+# ---- WebRTC ----------------------------------------------------------------------
+@router.get("/rtc/config")
+async def rtc_config(response: Response, user: str = UserDep) -> Row:
+    """AMI-53: the browser's ICE servers, `{"ice_servers": [{urls, username?, credential?}]}`,
+    the same list aiortc uses (ICE_SERVERS; Google STUN in production by default). Served here,
+    signed in and uncached, so TURN credentials can later be issued per user server-side."""
+    response.headers["Cache-Control"] = "no-store"
+    servers = ice_servers(get_settings())
+    log.info("user=%s rtc config: %d ice server(s)", user, len(servers))
+    return {"ice_servers": [s.browser() for s in servers]}
 
 
 # ---- questions -----------------------------------------------------------------

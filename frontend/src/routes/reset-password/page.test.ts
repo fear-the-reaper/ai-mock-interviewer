@@ -223,4 +223,32 @@ describe('/reset-password', () => {
 		await screen.findByTestId('reset-expired');
 		expect(sessionStorage.getItem('ami.recovery')).toBeNull();
 	});
+
+	test('AMI-54: an invitation link sets the first password, then Complete your profile', async () => {
+		at('/reset-password?token_hash=th-inv1&type=invite');
+		h.auth.verifyOtp.mockResolvedValue({ data: { session: SESSION }, error: null });
+		h.auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+		h.ensureProfile.mockResolvedValue('missing'); // invited users have no profile yet
+		render(Page);
+		await ready();
+		expect(h.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th-inv1', type: 'invite' });
+		expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Set your password');
+		await fill('new-password', 'a-new-pass1');
+		await fill('confirm-password', 'a-new-pass1');
+		await fireEvent.click(screen.getByTestId('update-password'));
+		await screen.findByText('Password set');
+		await waitFor(
+			() => expect(h.goto).toHaveBeenCalledWith('/profile/complete?next=%2Finterviews'),
+			{ timeout: 3000 }
+		);
+	});
+
+	test('AMI-54: the default invite email’s implicit link works the same way', async () => {
+		at('/reset-password#access_token=at-inv1&refresh_token=rt-inv1&expires_in=3600&type=invite');
+		h.auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+		render(Page);
+		await ready();
+		expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Set your password');
+		expect(h.goto).toHaveBeenCalledWith('/reset-password', CLEAN);
+	});
 });

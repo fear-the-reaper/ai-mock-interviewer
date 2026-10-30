@@ -58,6 +58,16 @@ export function validateSignup(v: SignupValues, today: Date = new Date()): Field
 
 export const hasErrors = (e: FieldErrors) => Object.keys(e).length > 0;
 
+/** Sign-up is invite-only until billing ships (AMI-54): Supabase has sign-ups turned off. */
+export const INVITE_ONLY_MESSAGE = 'Sign-up is by invitation for now.';
+
+/** Supabase's answer when sign-ups (or email sign-ups) are turned off for the project. */
+export function isSignupDisabled(error: { code?: string; message?: string } | null): boolean {
+	if (!error) return false;
+	if (error.code === 'signup_disabled' || error.code === 'email_provider_disabled') return true;
+	return /signups? not allowed|signups? (are )?disabled/i.test(error.message ?? '');
+}
+
 export function cleanProfile(v: ProfileValues): ProfileValues {
 	return {
 		first_name: v.first_name.trim(),

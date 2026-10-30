@@ -36,7 +36,7 @@ export function sendOutcome(error: AuthErr): 'sent' | 'rate_limited' | 'failed' 
 export type RecoveryLink =
 	| { kind: 'error' }
 	| { kind: 'code'; code: string }
-	| { kind: 'token_hash'; tokenHash: string }
+	| { kind: 'token_hash'; tokenHash: string; type: LinkPurpose }
 	| { kind: 'implicit' }
 	| { kind: 'none' };
 
@@ -45,10 +45,38 @@ export type RecoveryLink =
  * `?code=`, a `token_hash` (custom email template), or the implicit `#access_token=…` that
  * supabase-js picks up itself when the client starts (this project's client: implicit flow).
  */
-export function readRecoveryLink(url: {
+type LinkUrl = {
+	search?: string;
 	hash: string;
 	searchParams: { get(name: string): string | null; has(name: string): boolean };
-}): RecoveryLink {
+};
+
+/** Which email the link came from: an invitation (AMI-54, invite-only sign-up) or a reset. */
+export type LinkPurpose = 'invite' | 'recovery';
+
+export function linkPurpose(url: LinkUrl): LinkPurpose {
+	const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+	return (url.searchParams.get('type') ?? hash.get('type')) === 'invite' ? 'invite' : 'recovery';
+}
+
+/**
+ * An invite or recovery link that landed on the Site URL instead of /reset-password (the
+ * default invite email does): its parameters, to pass on to /reset-password, or null.
+ */
+export function forwardedAuthLink(url: LinkUrl): string | null {
+	const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+	const q = url.searchParams;
+	const type = q.get('type') ?? hash.get('type');
+	const isLink =
+		type === 'invite' ||
+		type === 'recovery' ||
+		q.has('error_code') ||
+		hash.has('error_code') ||
+		q.has('token_hash');
+	return isLink ? (url.search ?? '') + url.hash : null;
+}
+
+export function readRecoveryLink(url: LinkUrl): RecoveryLink {
 	const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
 	const q = url.searchParams;
 	const has = (k: string) => q.has(k) || hash.has(k);
@@ -56,7 +84,7 @@ export function readRecoveryLink(url: {
 	const code = q.get('code');
 	if (code) return { kind: 'code', code };
 	const tokenHash = q.get('token_hash') ?? hash.get('token_hash');
-	if (tokenHash) return { kind: 'token_hash', tokenHash };
+	if (tokenHash) return { kind: 'token_hash', tokenHash, type: linkPurpose(url) };
 	if (hash.has('access_token')) return { kind: 'implicit' };
 	return { kind: 'none' };
 }
@@ -69,7 +97,7 @@ export interface RecoveryAuth {
 	): Promise<{ data: { session: Session | null }; error: unknown }>;
 	verifyOtp(params: {
 		token_hash: string;
-		type: 'recovery';
+		type: LinkPurpose;
 	}): Promise<{ data: { session: Session | null }; error: unknown }>;
 	onAuthStateChange(cb: (event: AuthChangeEvent, session: Session | null) => void): {
 		data: { subscription: { unsubscribe(): void } };
@@ -109,7 +137,7 @@ export async function establishRecovery(
 				return (await within(300))?.user.id ?? null;
 			}
 			case 'token_hash': {
-				const res = await auth.verifyOtp({ token_hash: link.tokenHash, type: 'recovery' });
+				const res = await auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
 				return !res.error && res.data.session ? res.data.session.user.id : null;
 			}
 			case 'implicit': {

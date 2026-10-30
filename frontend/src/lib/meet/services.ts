@@ -1,6 +1,9 @@
 // What the meeting room talks to, injectable so the dev preview and tests can drive the real
 // room component with fakes (no socket, no Live, no microphone).
-import { PUBLIC_WS_URL } from '$app/env/public';
+import { PUBLIC_API_URL, PUBLIC_WS_URL } from '$app/env/public';
+import { api } from '../api';
+import { isLoopback, pageProtocol, secureEndpoint } from '../endpoints';
+import { loadIceServers } from '../ice';
 import { accessToken } from '../supabase';
 import { CallSocket, socketUrl, type CallSocketOptions } from '../ws';
 import { RtcSession } from '../rtc';
@@ -31,6 +34,8 @@ export interface RoomServices {
 	loadMeta(sessionId: string): Promise<SessionMeta>;
 	accessToken(): Promise<string | null>;
 	wsUrl(): string;
+	/** The peer's ICE servers (GET /api/rtc/config, or the fallback); never rejects. */
+	iceServers(log: (line: string) => void): Promise<RTCIceServer[]>;
 }
 
 export const realServices = (): RoomServices => ({
@@ -40,5 +45,7 @@ export const realServices = (): RoomServices => ({
 	listInputs: () => listInputs(),
 	loadMeta: (id) => loadSessionMeta(id),
 	accessToken: () => accessToken(),
-	wsUrl: () => socketUrl(PUBLIC_WS_URL)
+	wsUrl: () => socketUrl(secureEndpoint(PUBLIC_WS_URL, pageProtocol())),
+	iceServers: (log) =>
+		loadIceServers(() => api.get('/rtc/config'), { local: isLoopback(PUBLIC_API_URL), log })
 });

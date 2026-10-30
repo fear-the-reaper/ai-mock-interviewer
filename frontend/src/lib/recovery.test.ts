@@ -3,6 +3,8 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { profileGateTarget } from './account';
 import {
 	establishRecovery,
+	forwardedAuthLink,
+	linkPurpose,
 	passwordProblem,
 	readRecoveryLink,
 	sendOutcome,
@@ -56,6 +58,7 @@ describe('the recovery link', () => {
 		});
 		expect(readRecoveryLink(url('/reset-password?token_hash=th&type=recovery'))).toEqual({
 			kind: 'token_hash',
+			type: 'recovery',
 			tokenHash: 'th'
 		});
 		expect(
@@ -96,13 +99,21 @@ describe('the recovery link', () => {
 		const ok = fakeAuth({
 			verifyOtp: vi.fn(async () => ({ data: { session: session() }, error: null }))
 		});
-		expect(await establishRecovery(ok.auth, { kind: 'token_hash', tokenHash: 'th' }, null)).toBe(
-			'u1'
-		);
+		expect(
+			await establishRecovery(
+				ok.auth,
+				{ kind: 'token_hash', tokenHash: 'th', type: 'recovery' },
+				null
+			)
+		).toBe('u1');
 		expect(ok.mocks.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th', type: 'recovery' });
 		const bad = fakeAuth();
 		expect(
-			await establishRecovery(bad.auth, { kind: 'token_hash', tokenHash: 'th' }, null)
+			await establishRecovery(
+				bad.auth,
+				{ kind: 'token_hash', tokenHash: 'th', type: 'recovery' },
+				null
+			)
 		).toBeNull();
 	});
 
@@ -162,5 +173,50 @@ describe('the new password', () => {
 		expect(updateFailure({ status: 500 })).toEqual({
 			message: 'We couldn’t update your password. Try again.'
 		});
+	});
+});
+
+describe('invite links (AMI-54, invite-only sign-up)', () => {
+	test('an invite is told apart from a reset', () => {
+		expect(linkPurpose(url('/reset-password?token_hash=th&type=invite'))).toBe('invite');
+		expect(linkPurpose(url('/reset-password#access_token=at&type=invite'))).toBe('invite');
+		expect(linkPurpose(url('/reset-password#access_token=at&type=recovery'))).toBe('recovery');
+		expect(linkPurpose(url('/reset-password'))).toBe('recovery');
+		expect(readRecoveryLink(url('/reset-password?token_hash=th&type=invite'))).toEqual({
+			kind: 'token_hash',
+			tokenHash: 'th',
+			type: 'invite'
+		});
+	});
+
+	test('an invite token hash is verified as an invite', async () => {
+		const ok = fakeAuth({
+			verifyOtp: vi.fn(async () => ({ data: { session: session('new') }, error: null }))
+		});
+		expect(
+			await establishRecovery(
+				ok.auth,
+				{ kind: 'token_hash', tokenHash: 'th', type: 'invite' },
+				null
+			)
+		).toBe('new');
+		expect(ok.mocks.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th', type: 'invite' });
+	});
+
+	test('links that land on the Site URL are passed on; anything else is not', () => {
+		expect(forwardedAuthLink(url('/#access_token=at&refresh_token=rt&type=invite'))).toBe(
+			'#access_token=at&refresh_token=rt&type=invite'
+		);
+		expect(forwardedAuthLink(url('/#access_token=at&type=recovery'))).toBe(
+			'#access_token=at&type=recovery'
+		);
+		expect(forwardedAuthLink(url('/?token_hash=th&type=invite'))).toBe(
+			'?token_hash=th&type=invite'
+		);
+		expect(forwardedAuthLink(url('/#error=access_denied&error_code=otp_expired'))).toBe(
+			'#error=access_denied&error_code=otp_expired'
+		);
+		expect(forwardedAuthLink(url('/'))).toBeNull();
+		expect(forwardedAuthLink(url('/#access_token=at&type=signup'))).toBeNull();
 	});
 });

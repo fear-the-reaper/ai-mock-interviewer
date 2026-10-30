@@ -281,3 +281,48 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
 - AMI-47 after saving: "Password updated", then `/interviews` after 1.2 s. If the profile is missing, it goes through Complete your profile first. `/forgot-password` and `/reset-password` are exempt from the profile gate, and the page does the check itself, as sign-in does. Show/hide is one toggle for both fields. A hidden username field helps password managers.
 - AMI-47 links as buttons: the global link colour is now `:where(a)` (zero specificity). Before this, `<a class="btn primary">` showed ink on blue in light mode instead of white; that also affected "New interview" and "Take it again".
 - AMI-47 tests: no test sends an email. Unit tests mock the Supabase client. `tests/layout/account-layout.pw.ts` mocks Supabase's endpoints in the browser and runs the real supabase-js implicit flow on a fake link: the form shows, the address bar is cleaned, and nothing scrolls sideways at 390 px.
+- Deploy (2026-10-29, owner): the backend runs on a free GCP Always Free e2-micro in us-central1, in the current project (service account, no key file), with a free DuckDNS name and Caddy for HTTPS and WebSockets. The frontend is on Cloudflare Pages at `<project>.pages.dev`; its free plan allows commercial use, which Vercel Hobby does not. Sign-up is invite-only until billing ships. The work is on branch `deploy` from `main` (AMI-53, AMI-54). STUN comes from env and TURN can be added later. (Manager)
+- AMI-54 adapter (2026-10-29): `@sveltejs/adapter-cloudflare@8.0.1` (the SvelteKit 3 line) replaces `adapter-auto`.
+  - `wrangler@^4.118` is an explicit devDependency: the adapter imports it at build time, and `.npmrc` sets `legacy-peer-deps`, so its peer isn't installed automatically.
+  - There is no wrangler config file. The adapter then builds for Pages (`.svelte-kit/cloudflare`), and the build settings live in the Pages dashboard.
+  - Cloudflare now suggests Workers with Static Assets for new projects. Pages stays, as the owner chose; the same adapter can move later with a `wrangler.jsonc`.
+- AMI-54 runtime: no compatibility flags and `NODE_VERSION=22`.
+  - The worker has no static Node imports. SvelteKit's runtime only reaches for `node:async_hooks`, `node:crypto` and its sourcemap helpers behind guards.
+  - `wrangler pages dev` compiled the worker and served every route without `nodejs_compat`.
+  - Vite 8 needs Node 22.12 or later. Pinning the major version means a change to the build image can't break the build.
+- AMI-54 endpoints:
+  - During a Pages build (`CF_PAGES=1`), env.ts requires `PUBLIC_API_URL` to be a public `https://` address and `PUBLIC_WS_URL` a `wss://` one. Otherwise the build fails and names the reason.
+  - In the browser, an https page turns any `http://` or `ws://` endpoint into `https://` or `wss://` (`secureEndpoint`), so mixed content can't happen on other hosts either.
+  - Local builds keep the localhost defaults.
+- AMI-54 ICE:
+  - The room asks `GET /api/rtc/config` when Start is clicked, alongside the socket, and builds the peer with the answer.
+  - The body is `{"ice_servers": [...]}`, as the backend serves it; `iceServers` and a bare list are accepted too. One malformed entry rejects the whole list.
+  - The fallback is no servers when `PUBLIC_API_URL` is localhost (the backend is on this machine), and Google STUN otherwise. The request times out after 4 s.
+  - The room's `[rtc]` log line names the list it used and why, with URLs only and never credentials.
+  - `rtc.offer()` takes the list as a required argument, so nothing is hardcoded.
+- AMI-54 invite-only sign-up:
+  - Supabase's `signup_disabled` or `email_provider_disabled` (or their messages) show "Sign-up is by invitation for now." on Create account.
+  - Invitations reuse the AMI-47 page. `type=invite` is read from the link, and token-hash invites verify with `type: 'invite'`. The titles read "Set your password" and "Password set", then Complete your profile follows, since invited users have no profile yet.
+  - An invite or reset link that lands on the Site URL (`/`), as the default invite email's does, goes on to `/reset-password` with its parameters before the home redirect.
+- AMI-54 Supabase settings, documented for the owner in frontend/README.md:
+  - Site URL: `https://<project>.pages.dev`.
+  - Redirect URLs: `https://<project>.pages.dev/auth/confirmed` and `https://<project>.pages.dev/reset-password`; `https://*.<project>.pages.dev/**` for previews; `http://localhost:5173/**` for local development.
+  - Sign-ups turned off.
+  - The recommended invite template link: `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=invite`.
+- AMI-53 CORS (2026-10-29): `CORS_ORIGINS` lists origins comma-separated (scheme and host, no path); it is trimmed and de-duplicated. A `*` is refused. With `ENV=production` the list must be non-empty and https only. Credentials stay off, since the JWT travels in the Authorization header.
+- AMI-53 ICE: one list, `ICE_SERVERS`, serves both aiortc and the browser (`GET /api/rtc/config` → `{"ice_servers": [...]}`, `no-store`). Errors name the field, never the value, so a TURN credential can't leak. Locally the default is now an explicit `[]`. aiortc's own default with no configuration was Google STUN, so local gathering no longer waits on the network.
+- AMI-53 NAT and ports: aioice binds port 0, so the firewall opens Linux's ephemeral range, UDP 32768-60999. Narrowing `ip_local_port_range` would also narrow every outbound connection on the host network, so it is left as is. Every interview logs its local and remote candidate types without addresses, and logs a WARNING when STUN gave no srflx. `python -m app.ice_probe` is the owner's check on the VM. The test proves srflx gathering against a local fake-NAT STUN server.
+- AMI-53 production safety: `ENV=production` refuses `DEV_ROOM=1` and also `LM_FAKE=1`, since the fake LM imports test code that isn't in the image. It also hides `/docs`, `/redoc` and `/openapi.json`, because the frontend is the only client.
+- AMI-53 image: built from `backend/` with an allow-list `deploy/Dockerfile.dockerignore`, so no `.env`, logs or tests are copied.
+  - `uv sync --frozen --no-dev --no-install-project --no-build` installs the dependencies from wheels only, so the build fails rather than compiles. The app is copied, not installed.
+  - uid 10001 runs it, with read-only code and a writable `/app/logs`.
+  - One uvicorn worker, because call state is in memory. It listens on 127.0.0.1 only and trusts `X-Forwarded-For` from Caddy alone.
+  - The pins are `uv:0.8.4` and `caddy:2.10.0-alpine`. `python:3.12-slim` floats on patch releases; pin a digest if wanted.
+- AMI-53 compose: `DOMAIN` lives in `deploy/.env`, apart from `deploy/.env.production`, so Caddy receives no secrets.
+  - Memory limits are 800 MB for the backend and 150 MB for Caddy, on 1 GB of RAM plus 2 GB of swap.
+  - json-file logs rotate. Caddy writes no access log.
+  - `stream_close_delay 5m` keeps WebSockets open across a Caddy reload.
+- AMI-53 GCP: the VM's attached service account gets `roles/aiplatform.user` plus `roles/serviceusage.serviceUsageConsumer`. The backend sets `GOOGLE_CLOUD_PROJECT` as the quota project, which needs `serviceusage.services.use`.
+  - The VM uses scope `cloud-platform` and the default ephemeral external IP, with no static-IP reservation. The DuckDNS cron (every 5 minutes and at boot) follows any change.
+  - The DuckDNS token sits in a 600 file and reaches curl through stdin, never argv or shell history.
+- AMI-53 git: `.gitignore` now ignores `.env.*` except the two examples, and `scripts/check_secrets.sh` skips and refuses a tracked `.env.production`. The VM's secrets live only in `deploy/.env.production`.

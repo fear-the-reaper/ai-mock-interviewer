@@ -143,4 +143,23 @@ describe('/login', () => {
 		await fireEvent.click(screen.getByTestId('tab-sign-up'));
 		expect(screen.queryByTestId('forgot-password')).toBeNull();
 	});
+
+	test('AMI-54: with sign-ups turned off, Create account says it is by invitation', async () => {
+		h.signUp.mockResolvedValue({
+			data: { session: null, user: null },
+			error: {
+				status: 422,
+				code: 'signup_disabled',
+				message: 'Signups not allowed for this instance'
+			}
+		});
+		render(Page);
+		await fireEvent.click(screen.getByTestId('tab-sign-up'));
+		await fillSignup();
+		await fireEvent.click(screen.getByTestId('sign-up'));
+		const err = await screen.findByTestId('auth-error');
+		expect(err.textContent?.trim()).toBe('Sign-up is by invitation for now.');
+		expect(document.body.textContent).not.toContain('Signups not allowed');
+		expect(h.goto).not.toHaveBeenCalled();
+	});
 });

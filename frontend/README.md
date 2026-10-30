@@ -53,7 +53,7 @@ npm run build
 
 You can preview the production build with `npm run preview`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+The app builds for Cloudflare Pages with `@sveltejs/adapter-cloudflare`. The output goes to `.svelte-kit/cloudflare`; see "Deploy to Cloudflare Pages" below.
 
 ## Interview room (AMI-12/13)
 
@@ -110,3 +110,72 @@ Supabase session token as the first frame and the id in the URL must be a real i
 3. Optional: if you edit the **Reset password** email template, keep `{{ .ConfirmationURL }}`, or use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`. The page handles both.
 
 Tests never send real emails: the unit tests mock the Supabase client, and `tests/layout/account-layout.pw.ts` mocks Supabase's endpoints in the browser.
+
+## Deploy to Cloudflare Pages (AMI-54)
+
+The frontend is served at `https://<project>.pages.dev` from Cloudflare Pages, built from GitHub on every push. The backend runs at `https://<name>.duckdns.org` (AMI-53, `deploy/README.md`). Agents never deploy; the owner sets this up once.
+
+### 1. Connect the repository
+
+In the Cloudflare dashboard, go to **Workers & Pages → Create → Pages → Connect to Git**, pick this GitHub repository, and set:
+
+| Setting                   | Value                                                  |
+| ------------------------- | ------------------------------------------------------ |
+| Project name              | `<project>`, which gives `https://<project>.pages.dev` |
+| Production branch         | `main`                                                 |
+| Framework preset          | `SvelteKit`                                            |
+| Build command             | `npm run build`                                        |
+| Build output directory    | `.svelte-kit/cloudflare`                               |
+| Root directory (Advanced) | `frontend`                                             |
+
+Notes:
+
+- The output directory is relative to the root directory.
+- No compatibility flags are needed. The built worker runs without `nodejs_compat`, as checked locally with `wrangler pages dev .svelte-kit/cloudflare`.
+
+### 2. Environment variables
+
+Under **Settings → Variables and Secrets**, add these to both **Production** and **Preview**. They are build-time values, inlined into the bundle, and all of them are public (`PUBLIC_*`). Never add a secret here: the frontend has none.
+
+| Variable                   | Value                                |
+| -------------------------- | ------------------------------------ |
+| `NODE_VERSION`             | `22`                                 |
+| `PUBLIC_SUPABASE_URL`      | `https://<project-ref>.supabase.co`  |
+| `PUBLIC_SUPABASE_ANON_KEY` | the project's anon (publishable) key |
+| `PUBLIC_API_URL`           | `https://<name>.duckdns.org`         |
+| `PUBLIC_WS_URL`            | `wss://<name>.duckdns.org/ws/call`   |
+
+A Pages build stops with the reason if `PUBLIC_API_URL` isn't a public `https://` address or `PUBLIC_WS_URL` isn't `wss://`. An https page can't call http or ws, because browsers block that as mixed content. Pages sets `CF_PAGES=1` during its builds, which turns this check on; local builds keep the localhost defaults.
+
+### 3. Supabase (Authentication)
+
+- **URL Configuration:**
+  - **Site URL:** `https://<project>.pages.dev`
+  - **Redirect URLs** (keep any you already have):
+    - `https://<project>.pages.dev/auth/confirmed`, for email confirmation
+    - `https://<project>.pages.dev/reset-password`, for password reset and invitations
+    - `https://*.<project>.pages.dev/**`, for preview deployments (optional)
+    - `http://localhost:5173/**`, for local development
+- **Invite-only sign-up:**
+  - Under **Sign In / Providers**, turn **Allow new users to sign up** off. Create account then says "Sign-up is by invitation for now."
+  - To invite someone, go to **Users → Add user → Send invitation**.
+- **The invitation link:** the invited person lands on "Set your password" (`/reset-password`), sets a password, and continues to Complete your profile.
+  - The default **Invite user** email template works: its link lands on the Site URL, and the app forwards it.
+  - For links that also work when opened in another browser, change the template's link to `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=invite`.
+
+### 4. Backend
+
+The backend's `CORS_ORIGINS` (AMI-53) must include `https://<project>.pages.dev`. Preview deployments can only call the backend if their address is listed too. The room fetches its ICE servers from the backend's `GET /api/rtc/config`. If that fails, it uses Google STUN in production, or no ICE servers when the backend is on localhost; the room's debug log says which.
+
+### Later: a custom domain
+
+Add it under **Custom domains** in the Pages project. Then update Supabase's Site URL and Redirect URLs, and the backend's `CORS_ORIGINS`, to the new address.
+
+### Checking a build locally (no deploy)
+
+```sh
+npm run build
+npx wrangler pages dev .svelte-kit/cloudflare   # serves the built site at http://localhost:8788
+```
+
+`CF_PAGES=1 npm run build` runs the same endpoint checks as a Pages build.

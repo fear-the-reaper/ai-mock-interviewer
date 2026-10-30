@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
-import adapter from '@sveltejs/adapter-auto';
+// Cloudflare Pages (AMI-54): `npm run build` writes the Pages output to .svelte-kit/cloudflare.
+import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({

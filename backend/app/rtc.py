@@ -20,13 +20,15 @@ import fractions
 import time
 from typing import Any
 
-from aiortc import RTCPeerConnection, RTCSessionDescription
+from aiortc import RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription
 from aiortc.mediastreams import AudioStreamTrack, MediaStreamError, MediaStreamTrack
 from aiortc.sdp import candidate_from_sdp
 from av import AudioFrame, AudioResampler
 
 from app.call import Call, PlaybackDone
+from app.config import get_settings
 from app.log import get_logger
+from app.netconfig import ice_hosts, ice_servers
 
 log = get_logger("rtc")
 OUT_RATE = 24000
@@ -153,12 +155,41 @@ async def pump_mic(track: MediaStreamTrack, call: Call, *, ws_log: Any = None) -
         log.info("interview=%s inbound track ended after %d frames", call.interview_id, frames)
 
 
+def rtc_configuration() -> RTCConfiguration:
+    """AMI-53: aiortc gathers its candidates with ICE_SERVERS. Always an explicit list: aiortc's
+    own default (no configuration) is Google STUN, so local runs now gather host candidates only,
+    as the browser always did, and production gets STUN from netconfig's default."""
+    return RTCConfiguration(
+        iceServers=[
+            RTCIceServer(urls=s.urls, username=s.username, credential=s.credential)
+            for s in ice_servers(get_settings())
+        ]
+    )
+
+
+def candidate_types(sdp: str) -> dict[str, int]:
+    """Count the `a=candidate` lines of an SDP by type (host, srflx, prflx, relay)."""
+    counts: dict[str, int] = {}
+    for line in sdp.splitlines():
+        if not line.startswith("a=candidate:"):
+            continue
+        parts = line.split()
+        if "typ" in parts[:-1]:
+            typ = parts[parts.index("typ") + 1]
+            counts[typ] = counts.get(typ, 0) + 1
+    return counts
+
+
+def _fmt_types(counts: dict[str, int]) -> str:
+    return " ".join(f"{t}={n}" for t, n in sorted(counts.items())) or "none"
+
+
 class RtcPeer:
     """One peer connection per interview: made on the client's `offer`, closed with the session."""
 
     def __init__(self, call: Call) -> None:
         self.call = call
-        self.pc = RTCPeerConnection()
+        self.pc = RTCPeerConnection(configuration=rtc_configuration())
         self.out = LiveOutTrack(call)
         self._mic_task: asyncio.Task[None] | None = None
         self.pc.addTrack(self.out)
@@ -180,9 +211,28 @@ class RtcPeer:
 
     async def answer(self, offer_sdp: str) -> str:
         await self.pc.setRemoteDescription(RTCSessionDescription(sdp=offer_sdp, type="offer"))
-        await self.pc.setLocalDescription(await self.pc.createAnswer())
-        log.info("interview=%s answered offer; audio transport=rtc", self.call.interview_id)
-        return self.pc.localDescription.sdp
+        await self.pc.setLocalDescription(await self.pc.createAnswer())  # gathers every candidate
+        iid = self.call.interview_id
+        log.info("interview=%s answered offer; audio transport=rtc", iid)
+        sdp = self.pc.localDescription.sdp
+        local = candidate_types(sdp)
+        hosts = ice_hosts(ice_servers(get_settings()))
+        log.info(
+            "interview=%s local ICE candidates %s (ice servers: %s); offer carried %s",
+            iid,
+            _fmt_types(local),
+            ", ".join(hosts) or "none",
+            _fmt_types(candidate_types(offer_sdp)),
+        )
+        if hosts and not (local.get("srflx") or local.get("relay")):
+            # Behind GCP's 1:1 NAT the host candidate is the private IP: without the STUN
+            # answer, browsers on other networks have no address to reach.
+            log.warning(
+                "interview=%s no server-reflexive or relay candidate: STUN/TURN unreachable? "
+                "Browsers outside this network cannot connect over WebRTC",
+                iid,
+            )
+        return sdp
 
     async def add_ice(self, candidate: dict[str, Any]) -> None:
         cand = candidate.get("candidate") or ""
@@ -193,6 +243,13 @@ class RtcPeer:
         ice = candidate_from_sdp(cand)
         ice.sdpMid = candidate.get("sdpMid")
         ice.sdpMLineIndex = candidate.get("sdpMLineIndex")
+        # The type only: candidate addresses are the candidate's network details.
+        log.info(
+            "interview=%s remote ICE candidate typ=%s protocol=%s",
+            self.call.interview_id,
+            ice.type,
+            ice.protocol,
+        )
         await self.pc.addIceCandidate(ice)
 
     async def close(self) -> None:

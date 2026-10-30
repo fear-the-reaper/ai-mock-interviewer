@@ -22,6 +22,7 @@ function fakes(persona = 'Maya, a warm manager.') {
 	const sockets: FakeSocket[] = [];
 	const micEnabled: boolean[] = [];
 	const resumed: number[] = [];
+	const offers: RTCIceServer[][] = [];
 	const services: RoomServices = {
 		createRtc: () => ({
 			openMic: async () => {},
@@ -29,7 +30,10 @@ function fakes(persona = 'Maya, a warm manager.') {
 			micLevel: () => 0,
 			remoteLevel: () => 0,
 			resumeAudio: async () => void resumed.push(Date.now()),
-			offer: async () => 'v=0',
+			offer: async (_send, _remote, ice) => {
+				offers.push(ice);
+				return 'v=0';
+			},
 			handleAnswer: async () => {},
 			handleIce: async () => {},
 			sample: async () => ({ rms: 0, frames: 0, bytes: 0 }),
@@ -63,9 +67,13 @@ function fakes(persona = 'Maya, a warm manager.') {
 			interviewId: 7
 		}),
 		accessToken: async () => 'tok',
-		wsUrl: () => 'ws://x/ws/call'
+		wsUrl: () => 'ws://x/ws/call',
+		iceServers: async (log) => {
+			log('[rtc] ICE servers from the backend: stun:stun.example.org');
+			return [{ urls: 'stun:stun.example.org' }];
+		}
 	};
-	return { services, sockets, micEnabled, resumed };
+	return { services, sockets, micEnabled, resumed, offers };
 }
 
 let f: ReturnType<typeof fakes>;
@@ -217,6 +225,14 @@ describe('MeetingRoom', () => {
 			expect(screen.getByTestId('listening-hint').textContent).toBe(
 				'Dr. Helen Okafor replies when you stop speaking.'
 			)
+		);
+	});
+
+	test('AMI-54: the peer gets the backend’s ICE servers, and the debug log says which', async () => {
+		await joined(true);
+		await waitFor(() => expect(f.offers).toEqual([[{ urls: 'stun:stun.example.org' }]]));
+		expect(screen.getByTestId('log').textContent).toContain(
+			'[rtc] ICE servers from the backend: stun:stun.example.org'
 		);
 	});
 

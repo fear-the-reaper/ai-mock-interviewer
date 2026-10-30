@@ -88,6 +88,9 @@ Leave these empty until the Supabase tickets land; nothing in Track A reads them
 | `LM_FAKE` | `0` | `1` replaces every Flash call with canned outputs (tests, offline CLI); Live has no fake, so a backend under `LM_FAKE=1` refuses Live sessions unless `ALLOW_REAL_MODEL_CALLS=1` |
 | `LOG_LEVEL` | `INFO` | `DEBUG` also logs full prompts, raw model JSON and every Live message |
 | `DEV_ROOM` | `0` | `1` enables the unauthenticated `/dev` page and `/ws/dev` socket |
+| `ENV` | `development` | AMI-53: `production` refuses `DEV_ROOM=1` and `LM_FAKE=1` at startup, requires https `CORS_ORIGINS`, serves no `/docs`, and defaults `ICE_SERVERS` to Google STUN. The startup log names the env, the origins, the ICE hosts (never credentials) and the interview log directory. Deployment: `deploy/README.md` |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | browser origins allowed to call the API, comma-separated (scheme and host only; no `*`); production: the Pages URL |
+| `ICE_SERVERS` | empty | WebRTC STUN/TURN, a JSON list of `{urls, username?, credential?}` used by aiortc and returned to the browser by `GET /api/rtc/config`. Empty: Google STUN with `ENV=production`, none locally (host candidates only, as before). Each interview logs its candidate types (`local ICE candidates host=… srflx=…`); `python -m app.ice_probe` gathers once and prints them |
 | `DEV_BANK` / `DEV_RUBRIC` | `samples/general-bank-v2.json` / `samples/general-rubric.json` | interview content for the dev room and `make mic`. `general-bank-v2.json` has the intro and feedback stages; `general-bank.json` (calibration) and `samples/bank.json` run without them |
 
 ## 3. Run

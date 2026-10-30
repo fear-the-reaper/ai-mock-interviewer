@@ -1,0 +1,47 @@
+# AMI-53: the backend and Caddy on one e2-micro VM. Run from deploy/:
+#   docker compose up -d --build
+# Both use the host's network: aiortc binds random UDP ports for WebRTC (it has no port-range
+# option; the firewall opens Linux's ephemeral range, see README.md), and Caddy serves 80/443.
+# The backend listens on 127.0.0.1:8000 only; Caddy is the public entry.
+name: ami
+
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/Dockerfile
+    network_mode: host
+    env_file: .env.production # secrets: Supabase and Vertex settings (never committed)
+    environment:
+      ENV: production
+      LOG_DIR: /app/logs
+    volumes:
+      - backend-logs:/app/logs # per-interview DEBUG logs, summaries and reports
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 800m # the VM has 1 GB plus 2 GB swap
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2.10.0-alpine
+    network_mode: host
+    depends_on: [backend]
+    environment:
+      # From deploy/.env (one line, DOMAIN=<name>.duckdns.org); Caddy gets nothing else.
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates and the ACME account: keep it, or Let's Encrypt rate-limits
+      - caddy-config:/config
+    restart: unless-stopped
+    mem_limit: 150m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  backend-logs:
+  caddy-data:
+  caddy-config:

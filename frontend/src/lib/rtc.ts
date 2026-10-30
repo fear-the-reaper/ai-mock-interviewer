@@ -128,12 +128,17 @@ export class RtcSession {
 	}
 
 	/**
-	 * Step 2 (socket open): build the peer, attach the mic, wire the remote track to `remote`,
-	 * create and send the offer. ICE candidates are trickled through `send` as they appear.
+	 * Step 2 (socket open): build the peer with `iceServers` (the backend's list, see ice.ts),
+	 * attach the mic, wire the remote track to `remote`, create and send the offer. ICE
+	 * candidates are trickled through `send` as they appear.
 	 */
-	async offer(send: SignalSender, remote: HTMLAudioElement | null): Promise<string> {
+	async offer(
+		send: SignalSender,
+		remote: HTMLAudioElement | null,
+		iceServers: RTCIceServer[]
+	): Promise<string> {
 		if (!this.mic) throw new Error('openMic() first');
-		const pc = this.deps.createPeer({ iceServers: [] }); // same host: no STUN/TURN
+		const pc = this.deps.createPeer({ iceServers });
 		this.pc = pc;
 		for (const t of this.mic.getTracks()) pc.addTrack(t, this.mic);
 		pc.ontrack = (e) => {

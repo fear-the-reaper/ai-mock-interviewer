@@ -1,4 +1,8 @@
 .env
+# AMI-53: deploy/.env.production holds the VM's secrets; only the examples are tracked.
+.env.*
+!.env.example
+!.env.production.example
 __pycache__/
 *.pyc
 node_modules/
@@ -14,3 +18,5 @@ backend/logs/
 .playwright-mcp/
 frontend/.svelte-kit/
 frontend/test-results/
+# Windows download markers (created when files are copied from Windows)
+*:Zone.Identifier

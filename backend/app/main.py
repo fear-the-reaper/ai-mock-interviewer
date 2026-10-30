@@ -9,8 +9,14 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.lm import client as lm_client
 from app.log import get_logger, setup_logging
+from app.netconfig import cors_origins, is_production, startup_checks
 
 setup_logging()
+# AMI-53: refuse unsafe production settings and bad CORS / ICE values before serving anything;
+# log the effective values (origins and ICE hosts only, never credentials).
+_settings = get_settings()
+for _line in startup_checks(_settings):
+    get_logger("app").info("%s", _line)
 
 
 @contextlib.asynccontextmanager
@@ -27,12 +33,21 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
                 await task
 
 
-app = FastAPI(title="AI Mock Interviewer", lifespan=lifespan)
+# Production serves no interactive API docs (the frontend is the only client).
+_docs = not is_production(_settings)
+app = FastAPI(
+    title="AI Mock Interviewer",
+    lifespan=lifespan,
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 
-# Frontend dev origin (SvelteKit on 5173); the Authorization header carries the Supabase JWT.
+# CORS_ORIGINS (default: the SvelteKit dev origin on 5173); the Authorization header carries the
+# Supabase JWT, so no cookies and no allow_credentials.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=cors_origins(_settings),
     allow_methods=["*"],
     allow_headers=["Authorization", "Content-Type"],
 )
@@ -51,7 +66,7 @@ async def _db_not_configured(_: Request, exc: DbNotConfigured) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
-if get_settings().DEV_ROOM:
+if _settings.DEV_ROOM:
     from app.routes.dev import router as dev_router
 
     app.include_router(dev_router)

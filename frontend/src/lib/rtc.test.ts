@@ -52,12 +52,17 @@ function deps(peer: FakePeer): RtcDeps & {
 	stopped: number;
 	constraints: MediaStreamConstraints[];
 	tracks: { enabled: boolean }[];
+	configs: RTCConfiguration[];
 } {
 	const d = {
 		stopped: 0,
 		constraints: [] as MediaStreamConstraints[],
 		tracks: [] as { enabled: boolean }[],
-		createPeer: () => peer as unknown as RTCPeerConnection,
+		configs: [] as RTCConfiguration[],
+		createPeer: (c: RTCConfiguration) => {
+			d.configs.push(c);
+			return peer as unknown as RTCPeerConnection;
+		},
 		getUserMedia: async (c: MediaStreamConstraints) => {
 			d.constraints.push(c);
 			const track = { kind: 'audio', enabled: true, stop: () => void d.stopped++ };
@@ -79,7 +84,7 @@ describe('RtcSession signaling', () => {
 		const s = new RtcSession(deps(peer));
 		await s.openMic();
 		expect(s.phase).toBe('mic');
-		const sdp = await s.offer((x) => sent.push(x), null);
+		const sdp = await s.offer((x) => sent.push(x), null, []);
 		expect(sdp).toBe('v=0 offer');
 		expect(peer.tracks).toHaveLength(1);
 		expect(peer.local?.sdp).toBe('v=0 offer');
@@ -91,16 +96,26 @@ describe('RtcSession signaling', () => {
 		expect(sent[1]).toEqual({ event: 'ice', candidate: { candidate: 'cand-1' } });
 	});
 
+	test('the peer is built with the ICE servers it is given (AMI-54), nothing hardcoded', async () => {
+		const peer = new FakePeer();
+		const d = deps(peer);
+		const s = new RtcSession(d);
+		await s.openMic();
+		const servers = [{ urls: 'turn:turn.example.org:3478', username: 'u', credential: 'c' }];
+		await s.offer(() => {}, null, servers);
+		expect(d.configs).toEqual([{ iceServers: servers }]);
+	});
+
 	test('offer before openMic is an error', async () => {
 		const s = new RtcSession(deps(new FakePeer()));
-		await expect(s.offer(() => {}, null)).rejects.toThrow('openMic');
+		await expect(s.offer(() => {}, null, [])).rejects.toThrow('openMic');
 	});
 
 	test('remote ICE before the answer is queued and applied after it', async () => {
 		const peer = new FakePeer();
 		const s = new RtcSession(deps(peer));
 		await s.openMic();
-		await s.offer(() => {}, null);
+		await s.offer(() => {}, null, []);
 		await s.handleIce({ candidate: 'early' });
 		expect(peer.ice).toEqual([]);
 		await s.handleAnswer('v=0 answer');
@@ -117,7 +132,7 @@ describe('RtcSession signaling', () => {
 		const s = new RtcSession(d, log);
 		await s.openMic();
 		const audio = { srcObject: null } as unknown as HTMLAudioElement;
-		await s.offer(() => {}, audio);
+		await s.offer(() => {}, audio, []);
 		const stream = {} as MediaStream;
 		peer.ontrack?.({ streams: [stream] } as unknown as RTCTrackEvent);
 		expect(audio.srcObject).toBe(stream);
@@ -134,7 +149,7 @@ describe('RtcSession signaling', () => {
 		const peer = new FakePeer();
 		const s = new RtcSession(deps(peer));
 		await s.openMic();
-		await s.offer(() => {}, null);
+		await s.offer(() => {}, null, []);
 		peer.statsBytes = 4000;
 		peer.statsPackets = 50;
 		expect(await s.sample()).toEqual({ rms: 0, frames: 50, bytes: 4000 });
@@ -175,7 +190,7 @@ describe('RtcSession devices and mute', () => {
 		const peer = new FakePeer();
 		const s = new RtcSession(deps(peer));
 		await s.openMic();
-		await s.offer(() => {}, null);
+		await s.offer(() => {}, null, []);
 		expect(peer.tracks.map((t) => t.kind)).toEqual(['audio']);
 		expect(s.remoteLevel()).toBe(0);
 	});

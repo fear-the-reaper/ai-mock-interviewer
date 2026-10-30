@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails if anything that looks like a credential is committed to the codebase.
 # Rule: no hardcoded credentials anywhere. Secrets live only in backend/.env / frontend/.env
-# (git-ignored) or the process environment. See CLAUDE.md.
+# and, on the VM, deploy/.env.production (all git-ignored) or the process environment. See CLAUDE.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,7 +17,7 @@ PATTERNS=(
 EXCLUDES=(--exclude-dir=.venv --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=logs
           --exclude-dir=.playwright-mcp --exclude-dir=dev-certs --exclude-dir=.pytest_cache
           --exclude-dir=.mypy_cache --exclude-dir=.ruff_cache --exclude-dir=__pycache__
-          --exclude=.env --exclude='*.pem' --exclude=check_secrets.sh)
+          --exclude=.env --exclude=.env.production --exclude='*.pem' --exclude=check_secrets.sh)
 
 status=0
 for p in "${PATTERNS[@]}"; do
@@ -29,7 +29,7 @@ for p in "${PATTERNS[@]}"; do
 done
 # .env files must never be tracked
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  if tracked=$(git ls-files | grep -E '(^|/)\.env$'); then
+  if tracked=$(git ls-files | grep -E '(^|/)\.env(\.production)?$'); then
     echo "tracked .env file(s): $tracked"; status=1
   fi
 fi

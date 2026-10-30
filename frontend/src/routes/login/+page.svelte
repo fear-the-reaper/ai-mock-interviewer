@@ -6,6 +6,8 @@
 	import {
 		ensureProfile,
 		hasErrors,
+		INVITE_ONLY_MESSAGE,
+		isSignupDisabled,
 		signupMetadata,
 		validateSignup,
 		type FieldErrors,
@@ -99,7 +101,8 @@
 			});
 			if (res.error) {
 				const m = res.error.message;
-				if (/registered|exists/i.test(m))
+				if (isSignupDisabled(res.error)) formError = INVITE_ONLY_MESSAGE;
+				else if (/registered|exists/i.test(m))
 					errors = { email: 'An account with this email already exists.' };
 				else if (/password/i.test(m)) errors = { password: m };
 				else if (/email/i.test(m)) errors = { email: m };

@@ -6,6 +6,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # AMI-53 (app/netconfig.py): "production" turns on the production defaults and refuses
+    # DEV_ROOM=1 and LM_FAKE=1 at startup.
+    ENV: str = "development"
+    # Browser origins allowed by CORS, comma-separated (production: the Pages URL, https only).
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # WebRTC STUN/TURN servers, a JSON list of {urls, username?, credential?}, for aiortc and
+    # (via GET /api/rtc/config) the browser. Empty: Google STUN in production, none locally.
+    ICE_SERVERS: str = ""
     GOOGLE_CLOUD_PROJECT: str = ""
     GOOGLE_CLOUD_LOCATION: str = "us-central1"
     LM_LOCATION: str = ""  # Flash calls; empty = GOOGLE_CLOUD_LOCATION ("global" for 3.x Flash)

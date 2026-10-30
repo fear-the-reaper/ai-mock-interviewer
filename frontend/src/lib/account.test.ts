@@ -4,6 +4,7 @@ import {
 	ensureProfile,
 	latestBirthDate,
 	profileFromMetadata,
+	isSignupDisabled,
 	profileGateTarget,
 	saveProfile,
 	signupMetadata,
@@ -165,5 +166,18 @@ describe('saveProfile', () => {
 			writeError: { message: 'denied' }
 		});
 		await expect(saveProfile(client, good)).rejects.toThrow('denied');
+	});
+});
+
+describe('invite-only sign-up (AMI-54)', () => {
+	test('Supabase’s “sign-ups are off” answers are recognised', () => {
+		expect(isSignupDisabled({ code: 'signup_disabled', message: 'x' })).toBe(true);
+		expect(isSignupDisabled({ code: 'email_provider_disabled', message: 'x' })).toBe(true);
+		expect(isSignupDisabled({ message: 'Signups not allowed for this instance' })).toBe(true);
+		expect(isSignupDisabled({ message: 'Email signups are disabled' })).toBe(true);
+		expect(
+			isSignupDisabled({ code: 'user_already_exists', message: 'User already registered' })
+		).toBe(false);
+		expect(isSignupDisabled(null)).toBe(false);
 	});
 });

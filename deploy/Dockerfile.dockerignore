@@ -1,0 +1,8 @@
+# AMI-53: the build context is backend/. Allow-list: only what the image needs, so a local
+# .env (secrets), logs, clips, tests or the venv can never be copied into it.
+*
+!pyproject.toml
+!uv.lock
+!app/
+**/__pycache__
+**/*.pyc

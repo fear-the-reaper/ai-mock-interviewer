@@ -13,6 +13,7 @@
 		MISMATCH_MESSAGE,
 		RECOVERY_KEY,
 		establishRecovery,
+		linkPurpose,
 		passwordProblem,
 		readRecoveryLink,
 		updateFailure,
@@ -25,6 +26,8 @@
 	const DONE_MS = 1200;
 
 	const link = readRecoveryLink(page.url);
+	// an invitation (invite-only sign-up, AMI-54) sets the account's first password
+	const invite = linkPurpose(page.url) === 'invite';
 	let phase: 'checking' | 'ready' | 'done' | 'expired' = $state('checking');
 	let email = $state('');
 	let password = $state('');
@@ -105,7 +108,7 @@
 	});
 </script>
 
-<svelte:head><title>Choose a new password</title></svelte:head>
+<svelte:head><title>{invite ? 'Set your password' : 'Choose a new password'}</title></svelte:head>
 
 {#if phase === 'expired'}
 	<PageHead title="Link expired" />
@@ -121,7 +124,7 @@
 		</div>
 	</section>
 {:else if phase === 'done'}
-	<PageHead title="Password updated" />
+	<PageHead title={invite ? 'Password set' : 'Password updated'} />
 	<section class="reset" data-testid="reset-done">
 		<p class="lead" role="status">
 			<Spinner label="Opening your interviews" /> You’re signed in. Taking you to your interviews…
@@ -129,8 +132,10 @@
 	</section>
 {:else}
 	<PageHead
-		title="Choose a new password"
-		lede="Pick the password you’ll use the next time you sign in."
+		title={invite ? 'Set your password' : 'Choose a new password'}
+		lede={invite
+			? 'Welcome. Choose the password you’ll sign in with.'
+			: 'Pick the password you’ll use the next time you sign in.'}
 	/>
 	<section class="reset" data-testid="reset-password">
 		{#if phase === 'checking'}
