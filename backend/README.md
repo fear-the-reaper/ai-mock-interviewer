@@ -193,6 +193,16 @@ end-of-speech→tool-call, tool-response→first-audio, fidelity, off-script, re
 rows) and `<stamp>_<id>.report.json` when it completes. The dev page shows the log path at the
 top and the timing table at the end; the terminal prints the same block as `[brain] timings`.
 
+AMI-56 adds the browser's side and more connection detail:
+- **`<stamp>_<id>.client.log`:** the page's own log of the interview (socket, ICE, media and room events). The page sends it with `POST /api/client-logs`, whose contract is in IMPLEMENTATION_PLAN.md. Pages outside an interview go to `logs/client/<date>_<user|anon>.log`.
+- **`summary.json`:** gains `client`, with the user agent, the WebSocket and WebRTC timings and the client log's name.
+- **The terminal:**
+  - `[http]` gives one line per request: method, path, status, ms, user, IP, and the error's `detail`.
+  - `[ws]` logs connect attempts with origin, user agent and IP; auth results; and every close with its code, duration and ping count.
+  - `[rtc]` logs the offer, the candidate types, the ICE, DTLS and connection states, the selected pair, and the first audio frame each way.
+  - `[clog]` logs each client log received.
+- **On the VM:** `scripts/pull_vm_logs.sh` copies the deployed logs into `backend/logs/vm/`.
+
 ## 4. What to check on the first real run
 
 Nothing in the repo has yet touched Vertex AI or Gemini Live; every test runs on fakes. The first run should confirm:

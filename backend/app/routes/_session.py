@@ -58,10 +58,19 @@ async def run_session(
             if (rtc := peer.get("pc")) is not None:
                 with contextlib.suppress(Exception):
                     await rtc.close()
+    closed_by = "the client"
     if ws.client_state == WebSocketState.CONNECTED:
+        closed_by = "the server (code=1000)"
         with contextlib.suppress(Exception):
             await ws.close(code=1000)
-    log.info("interview=%s session closed status=%s", call.interview_id, status)
+    log.info(
+        "interview=%s session closed status=%s by %s after %dms pings=%d",
+        call.interview_id,
+        status,
+        closed_by,
+        call.conn.since_connect(),
+        call.conn.pings,
+    )
     return status
 
 
@@ -78,9 +87,14 @@ async def _reader(
             msg = {"type": "websocket.disconnect"}
         if msg["type"] == "websocket.disconnect":
             log.info(
-                "interview=%s socket closed by client (audio_chunks=%d)",
+                "interview=%s socket closed by client code=%s reason=%r after %dms "
+                "(audio_chunks=%d pings=%d)",
                 call.interview_id,
+                msg.get("code", "-"),
+                msg.get("reason") or "",
+                call.conn.since_connect(),
                 audio_chunks,
+                call.conn.pings,
             )
             await call.inbox.put(SocketClosed())
             return
@@ -113,8 +127,10 @@ async def _reader(
         kind = ev.get("event")
         if kind == "ping":
             # AMI-55: the client's keep-alive every 25 s (Cloudflare closes a WebSocket idle for
-            # 100 s). Nothing to do and no reply; debug only, so it doesn't flood the log.
-            log.debug("interview=%s ← ping", call.interview_id)
+            # 100 s). Nothing to do and no reply; debug only, so it doesn't flood the log. AMI-56:
+            # counted for the close line and the summary.
+            call.conn.pings += 1
+            log.debug("interview=%s ← ping (%d)", call.interview_id, call.conn.pings)
             continue
         log.info("interview=%s ← %s", call.interview_id, kind)
         if kind == "offer":

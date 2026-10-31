@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth import AuthError, verify_jwt_async
@@ -15,14 +15,16 @@ BearerDep = Depends(_bearer)
 
 
 async def current_claims(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = BearerDep,
 ) -> dict[str, Any]:
-    """The verified Supabase token's claims."""
+    """The verified Supabase token's claims. AMI-56: the user id goes on `request.state` for
+    the [http] line (the 401 reason reaches it as the response's `detail`)."""
     if creds is None:
         raise HTTPException(401, "missing bearer token")
     s = get_settings()
     try:
-        return await verify_jwt_async(
+        claims = await verify_jwt_async(
             creds.credentials,
             s.SUPABASE_JWT_SECRET,
             s.supabase_jwks_url or None,
@@ -30,6 +32,8 @@ async def current_claims(
         )
     except AuthError as e:
         raise HTTPException(401, f"invalid token: {e}") from e
+    request.state.user_id = str(claims["sub"])
+    return claims
 
 
 ClaimsDep = Depends(current_claims)

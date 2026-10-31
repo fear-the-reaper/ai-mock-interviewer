@@ -1676,6 +1676,14 @@ class InterviewLoop:
             "timings interview=%s status=%s\n%s", self.call.interview_id, status, tm.format_block()
         )
         ilog = interview_log.current()
+        conn = getattr(self.call, "conn", None)
+        if conn is not None:
+            # AMI-56: the browser side: user agent, its client log, WebSocket and WebRTC timings.
+            client_log = ilog.client_log_path if ilog is not None else None
+            summary["client"] = conn.summary(
+                client_log.name if client_log is not None else None,
+                bool(client_log is not None and client_log.exists()),
+            )
         if ilog is not None:
             try:
                 summary["log_file"] = str(ilog.path)

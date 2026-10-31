@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
+from app.http_log import HttpLogMiddleware
 from app.lm import client as lm_client
 from app.log import get_logger, setup_logging
 from app.netconfig import cors_origins, is_production, startup_checks
@@ -52,11 +53,17 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+# AMI-56: one [http] line per request; added last, so it is outermost and sees every response
+# (CORS preflights included).
+app.add_middleware(HttpLogMiddleware)
+
 from app.routes.api import router as api_router  # noqa: E402
 from app.routes.call import router as call_router  # noqa: E402
+from app.routes.client_logs import router as client_logs_router  # noqa: E402
 
 app.include_router(api_router)
 app.include_router(call_router)
+app.include_router(client_logs_router)
 
 from app.db import DbNotConfigured  # noqa: E402
 

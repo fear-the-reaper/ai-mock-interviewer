@@ -39,6 +39,17 @@ export function parseIceServers(body: unknown): RTCIceServer[] | null {
 	return out;
 }
 
+/** For the log: each server's scheme and host:port only ("stun stun.l.google.com:19302"). */
+export function iceHosts(servers: RTCIceServer[]): string {
+	const out = servers.flatMap((s) =>
+		(asList(s.urls) ?? []).map((u) => {
+			const m = /^(stuns?|turns?):([^?]+)/.exec(u);
+			return m ? `${m[1]} ${m[2]}` : 'unrecognised';
+		})
+	);
+	return out.length ? out.join(', ') : 'none';
+}
+
 /** For the log: the servers' URLs, never a username or credential. */
 export function describeIce(servers: RTCIceServer[]): string {
 	if (!servers.length) return 'none';

@@ -1,5 +1,5 @@
-import { describe, test, expect, vi } from 'vitest';
-import { RtcSession, type RtcDeps, type Signal } from './rtc';
+import { describe, test, expect, vi, afterEach } from 'vitest';
+import { AUDIO_REPORT_MS, RtcSession, type RtcDeps, type Signal } from './rtc';
 
 class FakePeer {
 	tracks: MediaStreamTrack[] = [];
@@ -13,6 +13,14 @@ class FakePeer {
 	onconnectionstatechange: (() => void) | null = null;
 	statsBytes = 0;
 	statsPackets = 0;
+	/** More getStats rows (transport, candidate pair, candidates, inbound audio). */
+	extraStats: Record<string, unknown>[] = [];
+	iceGatheringState = 'new';
+	iceConnectionState = 'new';
+	signalingState = 'stable';
+	onicegatheringstatechange: (() => void) | null = null;
+	oniceconnectionstatechange: (() => void) | null = null;
+	onsignalingstatechange: (() => void) | null = null;
 	addTrack(t: MediaStreamTrack) {
 		this.tracks.push(t);
 	}
@@ -35,7 +43,8 @@ class FakePeer {
 				kind: 'audio',
 				bytesSent: this.statsBytes,
 				packetsSent: this.statsPackets
-			}
+			},
+			...this.extraStats
 		];
 		return { forEach: (fn: (r: unknown) => void) => rows.forEach(fn) };
 	}
@@ -138,7 +147,7 @@ describe('RtcSession signaling', () => {
 		expect(audio.srcObject).toBe(stream);
 		peer.connect();
 		expect(s.phase).toBe('connected');
-		expect(log).toHaveBeenCalledWith('[rtc] connected');
+		expect(log).toHaveBeenCalledWith('[rtc] connection connected', 'info');
 		s.close();
 		expect(peer.closed).toBe(true);
 		expect(d.stopped).toBe(1);
@@ -193,5 +202,92 @@ describe('RtcSession devices and mute', () => {
 		await s.offer(() => {}, null, []);
 		expect(peer.tracks.map((t) => t.kind)).toEqual(['audio']);
 		expect(s.remoteLevel()).toBe(0);
+	});
+});
+
+describe('RtcSession log lines (AMI-56)', () => {
+	afterEach(() => vi.useRealTimers());
+	const cand = (type: string, protocol = 'udp') =>
+		({
+			candidate: { type, protocol, toJSON: () => ({ candidate: `c-${type}` }) }
+		}) as unknown as RTCPeerConnectionIceEvent;
+
+	test('ICE hosts, candidate types, state changes, the selected pair and audio bytes every 10 s', async () => {
+		vi.useFakeTimers();
+		const peer = new FakePeer();
+		const lines: [string, string | undefined][] = [];
+		const s = new RtcSession(deps(peer), (line, level) => lines.push([line, level]));
+		const text = () => lines.map(([l]) => l).join('\n');
+		await s.openMic();
+		await s.offer(() => {}, null, [
+			{ urls: 'stun:stun.l.google.com:19302' },
+			{ urls: ['turn:turn.example.org:3478?transport=udp'], username: 'u1', credential: 'c-fake' }
+		]);
+		expect(text()).toContain(
+			'[rtc] ICE servers: stun stun.l.google.com:19302, turn turn.example.org:3478'
+		);
+		expect(text()).not.toMatch(/u1|c-fake|transport=udp/);
+		peer.iceGatheringState = 'gathering';
+		peer.onicegatheringstatechange?.();
+		peer.onicecandidate?.(cand('host'));
+		peer.onicecandidate?.(cand('host'));
+		peer.onicecandidate?.(cand('srflx'));
+		peer.onicecandidate?.({ candidate: null } as unknown as RTCPeerConnectionIceEvent);
+		expect(text()).toContain('[rtc] ice gathering gathering');
+		expect(text()).toContain('[rtc] gathered 3 local candidate(s): host/udp 2, srflx/udp 1');
+		peer.iceConnectionState = 'checking';
+		peer.oniceconnectionstatechange?.();
+		peer.signalingState = 'have-local-offer';
+		peer.onsignalingstatechange?.();
+		expect(text()).toContain('[rtc] ice connection checking');
+		expect(text()).toContain('[rtc] signaling have-local-offer');
+		peer.extraStats = [
+			{ id: 'T1', type: 'transport', dtlsState: 'connected', selectedCandidatePairId: 'P1' },
+			{
+				id: 'P1',
+				type: 'candidate-pair',
+				localCandidateId: 'L1',
+				remoteCandidateId: 'R1',
+				currentRoundTripTime: 0.042
+			},
+			{ id: 'L1', type: 'local-candidate', candidateType: 'srflx', protocol: 'udp' },
+			{ id: 'R1', type: 'remote-candidate', candidateType: 'host', protocol: 'udp' },
+			{ id: 'IN', type: 'inbound-rtp', kind: 'audio', bytesReceived: 5000 }
+		];
+		peer.statsBytes = 4000;
+		peer.connect();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(text()).toContain('[rtc] connection connected');
+		expect(text()).toContain(
+			'[rtc] selected pair: local srflx/udp ↔ remote host/udp, rtt 42ms; dtls connected'
+		);
+		await vi.advanceTimersByTimeAsync(AUDIO_REPORT_MS);
+		expect(text()).toContain('[rtc] audio sent 4000 bytes (+4000), received 5000 bytes (+5000)');
+		// a leg that stops moving is a warning
+		await vi.advanceTimersByTimeAsync(AUDIO_REPORT_MS);
+		expect(lines.at(-1)).toEqual([
+			'[rtc] audio sent 4000 bytes (+0), received 5000 bytes (+0)',
+			'warn'
+		]);
+		s.close();
+		const before = lines.length;
+		await vi.advanceTimersByTimeAsync(AUDIO_REPORT_MS * 2);
+		expect(lines.length).toBe(before); // the report stops with the call
+	});
+
+	test('getUserMedia: the constraints, then the error name and message', async () => {
+		const peer = new FakePeer();
+		const d = deps(peer);
+		d.getUserMedia = async () => {
+			throw Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
+		};
+		const lines: [string, string | undefined][] = [];
+		const s = new RtcSession(d, (line, level) => lines.push([line, level]));
+		await expect(s.openMic()).rejects.toThrow('Permission denied');
+		expect(lines[0][0]).toMatch(/^\[media\] getUserMedia audio, the default device/);
+		expect(lines.at(-1)).toEqual([
+			'[media] getUserMedia audio failed: NotAllowedError: Permission denied',
+			'error'
+		]);
 	});
 });

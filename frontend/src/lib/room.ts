@@ -1,6 +1,7 @@
 // Pure state for the interview room: a reducer over server events plus the debug-log helpers.
 // Keeping this out of the component makes the page's behaviour unit-testable without a browser.
 
+import type { Level } from './clientlog';
 import { CLOSE_CONNECT_TIMEOUT } from './ws';
 import type { EndStatus, InterviewerState, SayKind, ServerEvent, Stage } from './ws';
 
@@ -58,7 +59,14 @@ export const initialRoom = (): RoomState => ({
 	joinedAt: null
 });
 
-export function withLog(s: RoomState, line: string): RoomState {
+/** Where the room's log lines also go: the page's client log (AMI-56), set by the room. */
+let sink: ((line: string, level?: Level) => void) | null = null;
+export function setLogSink(fn: ((line: string, level?: Level) => void) | null): void {
+	sink = fn;
+}
+
+export function withLog(s: RoomState, line: string, level?: Level): RoomState {
+	sink?.(line, level);
 	const log = s.log.length >= LOG_LIMIT ? s.log.slice(s.log.length - LOG_LIMIT + 1) : s.log;
 	return { ...s, log: [...log, line] };
 }

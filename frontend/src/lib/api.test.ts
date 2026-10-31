@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
-import { makeApi, ApiError, errorText } from './api';
+import { makeApi, ApiError, errorText, logPath } from './api';
+import { clientLog } from './clientlog';
 
 function fakeFetch(status: number, body: unknown) {
 	return vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => {
@@ -75,5 +76,26 @@ describe('errorText', () => {
 			)
 		).toBe('at most 8 key points');
 		expect(errorText(new Error('offline'))).toBe('offline');
+	});
+});
+
+describe('[api] log lines (AMI-56)', () => {
+	test('method, path with query names only, status, time, and the detail on errors', async () => {
+		clientLog.reset();
+		const replies = [
+			new Response('[]', { status: 200 }),
+			new Response('{"detail":"invalid token: expired"}', { status: 401 })
+		];
+		const f = vi.fn(async () => replies.shift() as Response);
+		const api = makeApi('', async () => 'tk-fake9', f as unknown as typeof fetch);
+		await api.get('/questions?tag=secret-tag&q=word');
+		await expect(api.get('/rtc/config')).rejects.toThrow();
+		const lines = clientLog.recent().filter((l) => l.area === 'api');
+		expect(lines[0]).toMatchObject({ level: 'info' });
+		expect(lines[0].msg).toMatch(/^GET \/api\/questions\?tag&q 200 \d+ms$/);
+		expect(lines[1]).toMatchObject({ level: 'warn' });
+		expect(lines[1].msg).toMatch(/^GET \/api\/rtc\/config 401 \d+ms: invalid token: expired$/);
+		expect(JSON.stringify(lines)).not.toMatch(/secret-tag|word|tk-fake9/);
+		expect(logPath('/sessions/1')).toBe('/sessions/1');
 	});
 });

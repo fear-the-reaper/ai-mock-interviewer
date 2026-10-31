@@ -11,6 +11,7 @@
 	import { playTestSound, useSpeaker, type DeviceOption } from '../media';
 	import { DEFAULT_META, type SessionMeta } from '../sessions';
 	import { session } from '../auth';
+	import { clientLog, clip, type LogLine, type Level } from '../clientlog';
 	import {
 		connectFailed,
 		displayLine,
@@ -22,6 +23,7 @@
 		personaName,
 		reduceRoom,
 		requestEnd,
+		setLogSink,
 		socketClosed,
 		stateWord,
 		trackSilence,
@@ -82,9 +84,20 @@
 	let ticker: ReturnType<typeof setInterval> | null = null;
 	const silence: SilenceTracker = { since: null };
 
-	const log = (line: string) => {
-		room = withLog(room, line);
+	// Every room line also goes to the page's client log (AMI-56), which is shipped to the backend
+	// beside this session's interview log; the ?debug=1 panel shows that same log.
+	setLogSink((line, level) => clientLog.line(line, level));
+	untrack(() => clientLog.setSession(sessionId));
+	const log = (line: string, level?: Level) => {
+		room = withLog(room, line, level);
 	};
+	/** The user's actions and the room's transitions: client log only, the room state is untouched. */
+	const note = (msg: string) => clientLog.log('room', 'info', msg);
+	const showLog = untrack(() => debug);
+	let logLines: LogLine[] = $state(showLog ? clientLog.recent() : []);
+	const stopPanel = showLog ? clientLog.subscribe(() => (logLines = clientLog.recent())) : null;
+	const fmtLine = (l: LogLine) =>
+		`${l.t.slice(11, 23)} ${l.level.toUpperCase().padEnd(5)} [${l.area}] ${l.msg}`;
 	const persona = $derived(personaName(meta.persona));
 	const who = $derived(persona ?? 'Interviewer');
 	const inCall = $derived(room.phase === 'connecting' || room.phase === 'live');
@@ -100,6 +113,14 @@
 			: resolve('/interviews')
 	);
 
+	let lastPhase: string = 'idle';
+	$effect(() => {
+		const phase = room.phase;
+		if (phase === lastPhase) return;
+		note(`phase ${lastPhase}→${phase}${room.status ? ` (${room.status})` : ''}`);
+		lastPhase = phase;
+	});
+
 	// The question line and the state word swap with a 170ms fade: out, swap, in.
 	const SWAP_MS = 170;
 	const targetLine = $derived(displayLine(room));
@@ -113,6 +134,7 @@
 	$effect(() => {
 		const next = targetLine;
 		if (next === untrack(() => shownLine)) return;
+		if (next) note(`line shown: "${clip(next)}"`);
 		if (!untrack(() => shownLine)) {
 			shownLine = next; // the first line just appears
 			return;
@@ -195,6 +217,7 @@
 
 	function toggleCamera() {
 		void rtc.resumeAudio();
+		note(`camera ${cameraOn ? 'off' : 'on'} (clicked)`);
 		if (cameraOn) {
 			camera.close();
 			cameraStream = null;
@@ -207,11 +230,13 @@
 	function toggleMic() {
 		void rtc.resumeAudio();
 		micOn = !micOn;
+		note(`microphone ${micOn ? 'on' : 'off'} (clicked)`);
 		rtc.setMicEnabled(micOn);
 	}
 
 	async function changeMic(id: string) {
 		void rtc.resumeAudio();
+		note('microphone changed');
 		try {
 			await rtc.openMic(id);
 			micReady = true;
@@ -222,12 +247,14 @@
 	}
 
 	async function changeCamera() {
+		note('camera changed');
 		if (cameraOn) await openCamera();
 	}
 
 	async function join() {
 		// The Join click is the user gesture that lets the AudioContext run; without it every
 		// analyser (mic meter, the orb's voice level) reads silence.
+		note(`start clicked (microphone ${micOn ? 'on' : 'off'}, camera ${cameraOn ? 'on' : 'off'})`);
 		void rtc.resumeAudio();
 		joining = true;
 		room = {
@@ -247,10 +274,10 @@
 				url,
 				sessionId,
 				token,
+				log,
 				handlers: {
 					onOpen: () => {
 						opened = true;
-						log('[ws] open ' + url);
 						void ice
 							.then((servers) => rtc.offer((s) => sock?.send(s), remote ?? null, servers))
 							.catch((e) => fail(String(e)));
@@ -262,7 +289,7 @@
 						room = opened ? socketClosed(room, code) : connectFailed(room, code);
 						teardownCall();
 					},
-					onError: () => log('[ws] error')
+					onError: () => {}
 				}
 			});
 		} catch (e) {
@@ -296,6 +323,7 @@
 
 	function leave() {
 		confirming = false;
+		note('end interview confirmed');
 		const { state, send } = requestEnd(room);
 		if (!send) return;
 		room = state;
@@ -319,15 +347,22 @@
 	}
 
 	function changeSpeaker(id: string) {
+		note('speaker changed');
 		void useSpeaker(remote, id);
 	}
 
 	function testSound() {
+		note('test sound played');
 		void rtc.resumeAudio();
 		void playTestSound(speakerId);
 	}
 
 	onDestroy(() => {
+		note('room closed');
+		void clientLog.flush(); // this session's last lines, still filed under it
+		clientLog.setSession(null);
+		setLogSink(null);
+		stopPanel?.();
 		if (lineTimer) clearTimeout(lineTimer);
 		if (wordTimer) clearTimeout(wordTimer);
 		teardownCall();
@@ -404,7 +439,14 @@
 							disabled={room.ending}
 							aria-busy={room.ending}
 							aria-expanded={confirming}
-							onclick={() => (confirming = !confirming)}
+							onclick={() => {
+								confirming = !confirming;
+								note(
+									confirming
+										? 'end interview clicked: asking to confirm'
+										: 'end interview: closed the question'
+								);
+							}}
 							><span class="wide">{room.ending ? 'Ending…' : 'End interview'}</span><span
 								class="narrow">{room.ending ? 'Ending…' : 'End'}</span
 							></button
@@ -418,8 +460,13 @@
 							>
 								<p id="end-q">End the interview? Answers graded so far are kept.</p>
 								<div class="confirm-actions">
-									<button type="button" class="keep" onclick={() => (confirming = false)}
-										>Keep going</button
+									<button
+										type="button"
+										class="keep"
+										onclick={() => {
+											confirming = false;
+											note('end interview: kept going');
+										}}>Keep going</button
 									>
 									<button
 										type="button"
@@ -536,7 +583,7 @@
 	<details class="debug">
 		<summary>Debug</summary>
 		{#if room.logFile}<p class="small">Log file: {room.logFile}</p>{/if}
-		<pre data-testid="log">{room.log.join('\n')}</pre>
+		<pre data-testid="log">{logLines.map(fmtLine).join('\n')}</pre>
 	</details>
 {/if}
 

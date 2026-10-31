@@ -196,25 +196,47 @@ docker compose exec backend python -m app.ice_probe
 
 Then sign in on the Pages site and run one short interview.
 
-## 8. Logs (the VM)
+## 8. Logs: the server's and the browser's (the VM)
+
+There are two sides to every interview (AMI-56), and both live in the `ami_backend-logs` volume
+(`/app/logs` in the container), which survives rebuilds:
+
+| File | What |
+|---|---|
+| `interviews/<stem>.log` | the server's DEBUG log: `[ws]`, `[rtc]`, `[live]`, `[brain]`, `[lm]` and the other actors |
+| `interviews/<stem>.summary.json` | timings, plus `client` (user agent, WebSocket and WebRTC timings, the client log's name) |
+| `interviews/<stem>.client.log` | the browser's own log of that interview: socket, ICE, media and room events |
+| `client/<YYYY-MM-DD>_<user id or anon>.log` | the browser's log of pages outside an interview, for example a sign-in that failed |
+
+`docker compose logs backend` adds one `[http]` line per request: method, path, status, ms,
+user, IP, and the reason for an error such as a 401. It also has the `[ws]` connect, auth and
+close lines and the `[clog]` lines for each client log received.
 
 ```bash
 cd ~/ai-mock-interview/deploy
 docker compose logs -f backend                    # live; Ctrl+C to stop following
+docker compose logs --since 1h backend | grep -E '\[(http|ws|rtc|clog)'
 docker compose logs --since 1h caddy
 docker compose exec backend ls -lt /app/logs/interviews | head
-docker compose cp backend:/app/logs/interviews ./interviews-copy   # per-interview files
+docker compose exec backend ls -lt /app/logs/client | head
+SID=<session id>                                  # from the room's URL or the logs
+docker compose exec backend sh -c "cat /app/logs/interviews/*_$SID.client.log"
+docker compose exec backend sh -c "cat /app/logs/interviews/*_$SID.log" | less
+docker compose cp backend:/app/logs ./logs-copy   # everything, onto the VM's disk
 ```
 
-From your machine, fetch that copy:
+To copy everything to your machine, use one command from the repository. It runs gcloud ssh
+and scp, and unpacks into `backend/logs/vm/`, which is git-ignored:
 
 ```bash
-gcloud compute scp --recurse --zone=us-central1-a \
-  ami-backend:~/ai-mock-interview/deploy/interviews-copy ./interviews-from-vm
+scripts/pull_vm_logs.sh                       # or: scripts/pull_vm_logs.sh ami-backend us-central1-a
+ls -t backend/logs/vm/interviews | head
 ```
 
-Container logs rotate (5 × 10 MB for the backend). The interview files live in the
-`ami_backend-logs` volume and survive rebuilds.
+- Container logs rotate at 5 × 10 MB for the backend.
+- A client log file stops at 5 MB.
+- The logs hold interview transcripts and IP addresses: keep the copies private and never commit
+  them.
 
 ## 9. Update to a new commit, or roll back (the VM)
 

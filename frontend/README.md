@@ -196,3 +196,28 @@ npx wrangler pages dev .svelte-kit/cloudflare --binding BACKEND_ORIGIN=http://12
 ```
 
 `CF_PAGES=1 npm run build` runs the same endpoint checks as a Pages build.
+
+## Client log (AMI-56)
+
+Every page keeps a verbose client log (`src/lib/clientlog.ts`). Its lines are timestamped `[area]` lines, mirrored to the console:
+
+- **`[page]`:** user agent, platform, screen, language, online/offline, uncaught errors.
+- **`[auth]`:** session events, token present or missing and its expiry.
+- **`[api]`:** method, path, status, ms, `detail`.
+- **`[ws]`:** host, open, every close with code/reason/duration, frames by event name, pings, the connect timeout.
+- **`[rtc]`:** ICE hosts, candidate types, state changes, the selected pair, DTLS, audio bytes every 10 s.
+- **`[media]`:** getUserMedia and its errors, devices, AudioContext.
+- **`[room]`:** phases, the line shown, the user's actions.
+
+Sending:
+
+- Lines are sent to `POST /api/client-logs` every 10 s, and early on a warning or error.
+- When the page is hidden or closed, they go by `navigator.sendBeacon`, falling back to a keepalive `fetch`.
+- In the room they carry the `session_id`, so the backend files them beside the interview's own log as `LOG_DIR/interviews/<stem>.client.log`. Anything else goes to `LOG_DIR/client/<date>_<user|anon>.log`.
+
+Limits and safety:
+
+- The buffer is capped at 2,000 lines and 256 KB.
+- A 429 waits for `Retry-After`, a network error backs off, and a 413 or 422 drops the batch.
+- Tokens, passwords, emails and SDP are redacted before anything is sent, and again on the server.
+- The room's `?debug=1` panel shows the same lines.

@@ -4,14 +4,29 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { session, startAuthListener } from '../lib/auth';
+	import { clientLog, startClientLog } from '../lib/clientlog';
 	import { supabase } from '../lib/supabase';
 	import { ensureProfile, profileGateTarget } from '../lib/account';
 
 	let { children }: { children: Snippet } = $props();
 
-	onMount(() => startAuthListener());
+	// The page's verbose client log (AMI-56) starts first, so auth and API lines are kept from
+	// the start; it flushes to POST /api/client-logs every 10 s and on leaving the page.
+	onMount(() => {
+		const stopLog = startClientLog();
+		const stopAuth = startAuthListener();
+		return () => {
+			stopAuth();
+			stopLog();
+		};
+	});
+	afterNavigate(({ from, to }) => {
+		if (!from || !to) return; // the first load is logged by startClientLog
+		clientLog.setRoute(to.url.pathname);
+		clientLog.log('page', 'info', `route ${to.url.pathname}`);
+	});
 
 	// The interview room is a full-screen call; the account pages get a header and a centred
 	// column; everything else lives in the app shell (Linear: sidebar plus a centred page).

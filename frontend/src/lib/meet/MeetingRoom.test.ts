@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import type { ServerEvent, CallSocketOptions } from '../ws';
 import type { RoomServices } from './services';
@@ -15,6 +15,7 @@ vi.mock('$app/env/public', () => ({
 }));
 
 import MeetingRoom from './MeetingRoom.svelte';
+import { clientLog } from '../clientlog';
 
 type FakeSocket = { opts: CallSocketOptions; sent: string[] };
 
@@ -105,6 +106,7 @@ const settle = () => new Promise((r) => setTimeout(r, SWAP));
 
 describe('MeetingRoom', () => {
 	beforeEach(() => {
+		clientLog.reset();
 		autoOpen = true;
 		f = fakes();
 		h.goto.mockReset();
@@ -231,6 +233,26 @@ describe('MeetingRoom', () => {
 		);
 	});
 
+	test('AMI-56: the debug panel is the client log; actions and phases are logged under the session', async () => {
+		clientLog.log('api', 'info', 'GET /api/sessions/s-1 200 31ms'); // from before the room
+		await joined(true);
+		expect(clientLog.sessionId).toBe('s-1');
+		await fireEvent.click(screen.getByTestId('toggle-mic'));
+		emit({ event: 'stage', stage: 'questions' });
+		await waitFor(() => {
+			const panel = screen.getByTestId('log').textContent ?? '';
+			expect(panel).toContain('INFO  [api] GET /api/sessions/s-1 200 31ms');
+			expect(panel).toContain('[room] start clicked (microphone on, camera off)');
+			expect(panel).toContain('[room] phase idle→connecting');
+			expect(panel).toContain('[room] microphone off (clicked)');
+			expect(panel).toContain('[room] stage -→questions');
+			expect(panel).toContain('[rtc] ICE servers from the backend: stun:stun.example.org');
+		});
+		cleanup();
+		expect(clientLog.sessionId).toBeNull(); // leaving the room
+		expect(clientLog.recent().at(-1)?.msg).toBe('room closed');
+	});
+
 	test('AMI-55: a socket that closes before opening says so, with the close code in the log', async () => {
 		autoOpen = false;
 		render(MeetingRoom, {
@@ -294,7 +316,7 @@ describe('MeetingRoom', () => {
 		await waitFor(() =>
 			expect(screen.getByTestId('question').textContent?.trim()).toBe('Preparing your feedback…')
 		);
-		expect(screen.getByTestId('log').textContent).toContain('[stage]');
+		expect(screen.getByTestId('log').textContent).toContain('[room] stage');
 		emit({ event: 'ended', status: 'COMPLETE' });
 		await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/sessions/s-1/report'));
 	});

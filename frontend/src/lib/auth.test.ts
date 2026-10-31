@@ -7,7 +7,8 @@ vi.mock('./supabase', () => ({
 	supabase: () => ({ auth: { getSession, onAuthStateChange } })
 }));
 
-import { session, authReady, startAuthListener } from './auth';
+import type { Session } from '@supabase/supabase-js';
+import { session, authReady, startAuthListener, describeSession } from './auth';
 
 describe('startAuthListener', () => {
 	beforeEach(() => {
@@ -39,5 +40,16 @@ describe('startAuthListener', () => {
 		expect(get(session)).toEqual({ access_token: 'new' });
 		stop();
 		expect(unsubscribe).toHaveBeenCalled();
+	});
+});
+
+describe('[auth] lines (AMI-56)', () => {
+	test('present or missing and the expiry, never the token', () => {
+		const now = Date.parse('2026-10-31T10:00:00Z');
+		const s = { access_token: 'at-fake9', expires_at: now / 1000 + 3540 } as unknown as Session;
+		const line = describeSession(s, now);
+		expect(line).toBe('token present, expires 2026-10-31T10:59:00.000Z (in 3540s)');
+		expect(line).not.toContain('at-fake9');
+		expect(describeSession(null, now)).toBe('token missing');
 	});
 });

@@ -230,3 +230,62 @@ describe('CallSocket keep-alive and connect timeout (AMI-55)', () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 });
+
+describe('CallSocket log lines (AMI-56)', () => {
+	afterEach(() => vi.useRealTimers());
+
+	function logged(token: string | null = 'fake-jwt') {
+		const lines: [string, string | undefined][] = [];
+		let fake!: FakeSocket;
+		const sock = new CallSocket({
+			url: 'wss://ami.pages.dev/ws/call',
+			sessionId: 's-1',
+			token,
+			handlers: { onOpen: () => {}, onEvent: () => {}, onClose: () => {} },
+			factory: (u) => {
+				fake = new FakeSocket(u);
+				return fake as unknown as WebSocket;
+			},
+			log: (line, level) => lines.push([line, level])
+		});
+		return { sock, fake: () => fake, lines, text: () => lines.map(([l]) => l).join('\n') };
+	}
+
+	test('host, open time, frames by event name, pings and the close', () => {
+		vi.useFakeTimers();
+		const { sock, fake, lines, text } = logged();
+		vi.advanceTimersByTime(180);
+		fake().open();
+		fake().receive({ event: 'say', text: 'Tell me about a challenge.', kind: 'question' });
+		sock.send({ event: 'offer', sdp: 'v=0 secret-sdp' });
+		vi.advanceTimersByTime(KEEPALIVE_MS);
+		fake().drop(1006);
+		expect(lines[0][0]).toBe('[ws] connecting to wss://ami.pages.dev/ws/call');
+		expect(text()).toContain('[ws] open after 180ms');
+		expect(text()).toContain('[ws] → auth');
+		expect(text()).toContain('[ws] ← say');
+		expect(text()).toContain('[ws] → offer');
+		expect(text()).toContain('[ws] → ping');
+		const close = lines.find(([l]) => l.startsWith('[ws] closed'));
+		expect(close?.[0]).toMatch(
+			/^\[ws\] closed code=1006 reason="" clean=false after \d+ms open, 1 pings$/
+		);
+		expect(close?.[1]).toBe('warn');
+		// never a frame's contents: no token, no SDP, no interviewer text
+		expect(text()).not.toMatch(/fake-jwt|secret-sdp|Tell me about/);
+	});
+
+	test('a socket that never opens: closed before opening, or the connect timeout', () => {
+		vi.useFakeTimers();
+		const early = logged();
+		early.fake().drop(1006);
+		expect(early.text()).toMatch(/closed code=1006 .* before opening, after \d+ms/);
+		const stuck = logged();
+		vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
+		const giveUp = stuck.lines.find(([l]) => l.includes('giving up'));
+		expect(giveUp?.[0]).toBe(
+			`[ws] still connecting after ${CONNECT_TIMEOUT_MS}ms; giving up (close ${CLOSE_CONNECT_TIMEOUT})`
+		);
+		expect(giveUp?.[1]).toBe('error');
+	});
+});

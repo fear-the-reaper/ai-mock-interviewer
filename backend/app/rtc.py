@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import fractions
+import logging
 import time
 from typing import Any
 
@@ -110,6 +111,14 @@ class LiveOutTrack(AudioStreamTrack):
             del self.buf[:OUT_FRAME_BYTES]
             self.playing = True
             self.audio_frames_sent += 1
+            if self.audio_frames_sent == 1:  # AMI-56
+                conn = self.call.conn
+                conn.first_audio_out_ms = conn.since_offer()
+                log.info(
+                    "interview=%s first interviewer audio frame sent (%sms after the offer)",
+                    self.call.interview_id,
+                    "-" if conn.first_audio_out_ms is None else conn.first_audio_out_ms,
+                )
         else:
             chunk = bytes(OUT_FRAME_BYTES)  # silence keeps the track's clock running
             if self.playing and not self.buf:
@@ -138,6 +147,14 @@ async def pump_mic(track: MediaStreamTrack, call: Call, *, ws_log: Any = None) -
             if not isinstance(frame, AudioFrame):
                 continue
             frames += 1
+            if frames == 1:  # AMI-56
+                call.conn.first_audio_in_ms = call.conn.since_offer()
+                log.info(
+                    "interview=%s first mic audio frame received (%sms after the offer, %d Hz)",
+                    call.interview_id,
+                    "-" if call.conn.first_audio_in_ms is None else call.conn.first_audio_in_ms,
+                    frame.sample_rate,
+                )
             for f in rs.resample(frame):
                 data = bytes(f.planes[0])[: f.samples * 2]
                 if not data:
@@ -180,6 +197,10 @@ def candidate_types(sdp: str) -> dict[str, int]:
     return counts
 
 
+def _ms_or_dash(ms: int | None) -> str:
+    return "-" if ms is None else str(ms)
+
+
 def _fmt_types(counts: dict[str, int]) -> str:
     return " ".join(f"{t}={n}" for t, n in sorted(counts.items())) or "none"
 
@@ -205,17 +226,111 @@ class RtcPeer:
                     pump_mic(track, call, ws_log=get_logger("ws"))
                 )
 
+        # AMI-56: every state change, with ms since the offer.
         @self.pc.on("connectionstatechange")
         async def on_state() -> None:
-            log.info("interview=%s peer connection %s", call.interview_id, self.pc.connectionState)
+            state = self.pc.connectionState
+            conn = call.conn
+            if state == "connected" and conn.connected_ms is None:
+                conn.connected_ms = conn.since_offer()
+            level = logging.WARNING if state == "failed" else logging.INFO
+            log.log(
+                level,
+                "interview=%s peer connection %s (%sms after the offer)",
+                call.interview_id,
+                state,
+                _ms_or_dash(conn.since_offer()),
+            )
+            if state == "connected":
+                self._log_selected_pair()
+
+        @self.pc.on("icegatheringstatechange")
+        def on_gathering() -> None:
+            log.info(
+                "interview=%s ICE gathering %s (%sms after the offer)",
+                call.interview_id,
+                self.pc.iceGatheringState,
+                _ms_or_dash(call.conn.since_offer()),
+            )
+
+        @self.pc.on("iceconnectionstatechange")
+        def on_ice() -> None:
+            state = self.pc.iceConnectionState
+            conn = call.conn
+            if state in ("connected", "completed") and conn.ice_connected_ms is None:
+                conn.ice_connected_ms = conn.since_offer()
+            log.log(
+                logging.WARNING if state == "failed" else logging.INFO,
+                "interview=%s ICE connection %s (%sms after the offer)",
+                call.interview_id,
+                state,
+                _ms_or_dash(conn.since_offer()),
+            )
+
+        @self.pc.on("signalingstatechange")
+        def on_signaling() -> None:
+            log.info("interview=%s signaling %s", call.interview_id, self.pc.signalingState)
+
+    def _log_selected_pair(self) -> None:
+        """The nominated ICE pair as types and protocols only (no addresses). aiortc doesn't
+        expose it publicly; read from aioice's connection, and say so if that ever changes."""
+        pair = None
+        try:
+            ice = self.pc.getTransceivers()[0].sender.transport.transport
+            pair = ice._connection._nominated.get(1)  # noqa: SLF001
+        except Exception:  # noqa: BLE001  internals moved: log without it
+            pass
+        if pair is None:
+            log.info("interview=%s selected ICE pair: unknown", self.call.interview_id)
+            return
+        local, remote = pair.local_candidate, pair.remote_candidate
+        text = f"{local.type}/{local.transport} → {remote.type}/{remote.transport}"
+        self.call.conn.selected_pair = text
+        log.info("interview=%s selected ICE pair %s (local → remote)", self.call.interview_id, text)
+
+    def _watch_dtls(self) -> None:
+        for t in self.pc.getTransceivers():
+            dtls = getattr(t.sender, "transport", None)
+            if dtls is None:
+                continue
+
+            def on_dtls(d: object = dtls) -> None:
+                log.info(
+                    "interview=%s DTLS %s (%sms after the offer)",
+                    self.call.interview_id,
+                    getattr(d, "state", "?"),
+                    _ms_or_dash(self.call.conn.since_offer()),
+                )
+
+            dtls.on("statechange", on_dtls)
 
     async def answer(self, offer_sdp: str) -> str:
-        await self.pc.setRemoteDescription(RTCSessionDescription(sdp=offer_sdp, type="offer"))
-        await self.pc.setLocalDescription(await self.pc.createAnswer())  # gathers every candidate
         iid = self.call.interview_id
-        log.info("interview=%s answered offer; audio transport=rtc", iid)
+        conn = self.call.conn
+        conn.offer_at = time.monotonic()
+        conn.offer_ms = conn.since_connect()
+        conn.remote_candidates = candidate_types(offer_sdp)
+        log.info(
+            "interview=%s offer received %d bytes, %d audio section(s), %d candidate(s) "
+            "(%dms after the WebSocket connect)",
+            iid,
+            len(offer_sdp),
+            offer_sdp.count("m=audio"),
+            sum(conn.remote_candidates.values()),
+            conn.offer_ms,
+        )
+        await self.pc.setRemoteDescription(RTCSessionDescription(sdp=offer_sdp, type="offer"))
+        self._watch_dtls()
+        await self.pc.setLocalDescription(await self.pc.createAnswer())  # gathers every candidate
+        conn.answer_ms = conn.since_offer()
+        log.info(
+            "interview=%s answered offer in %sms; audio transport=rtc",
+            iid,
+            _ms_or_dash(conn.answer_ms),
+        )
         sdp = self.pc.localDescription.sdp
         local = candidate_types(sdp)
+        conn.local_candidates = dict(local)
         hosts = ice_hosts(ice_servers(get_settings()))
         log.info(
             "interview=%s local ICE candidates %s (ice servers: %s); offer carried %s",
@@ -244,11 +359,14 @@ class RtcPeer:
         ice.sdpMid = candidate.get("sdpMid")
         ice.sdpMLineIndex = candidate.get("sdpMLineIndex")
         # The type only: candidate addresses are the candidate's network details.
+        remote = self.call.conn.remote_candidates
+        remote[ice.type] = remote.get(ice.type, 0) + 1
         log.info(
-            "interview=%s remote ICE candidate typ=%s protocol=%s",
+            "interview=%s remote ICE candidate typ=%s protocol=%s (%sms after the offer)",
             self.call.interview_id,
             ice.type,
             ice.protocol,
+            _ms_or_dash(self.call.conn.since_offer()),
         )
         await self.pc.addIceCandidate(ice)
 

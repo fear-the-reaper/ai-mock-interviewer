@@ -361,3 +361,36 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
   - The screen offers Try again, which reloads back to Before you start, and Back to interviews.
   - The log keeps the close code. A timeout is logged as close 4408.
   - `onClose` fires once, even when the browser's own close event arrives after the timeout.
+- AMI-56 client logs (2026-10-31): `POST /api/client-logs` never answers 401.
+  - A missing or bad token makes the call anonymous, with stricter limits: 100 lines, 32 KB and 10 requests a minute per IP, against 500 lines, 128 KB and 30 a minute per user. A page that can't sign in can still say why.
+  - The token may also travel in the body (`token`) because `navigator.sendBeacon` can't set headers. Bodies are accepted as `text/plain` for the same reason. The token is never logged or stored.
+  - Through the Pages proxy, anonymous callers share Cloudflare's egress IPs (Caddy doesn't trust their X-Forwarded-For), so the per-IP limit is effectively shared there.
+- AMI-56 storage: the caller's own session goes to `interviews/<stem>.client.log`, and whichever of the server and client logs comes first fixes the stem (`find_stem`). Anything else goes to `client/<UTC date>_<user|anon>.log`.
+  - Files are capped, not rotated: they stop at 5 MB with one marker, because the start of a session (connect, ICE) matters most.
+  - Bad line fields are coerced (area → `page`, level → `info`, msg capped at 2,000 characters) rather than rejecting the whole flush.
+  - The server strips control characters, turns newlines into `    | ` continuation lines so a message can't forge a header, and redacts bearer, JWT, `sb_secret_` and token/password values again.
+- AMI-56 `[http]`: a pure ASGI middleware, outermost, so preflights and errors are seen. It logs the path only (`?…` for a query) and never headers. A 422 gives the field locations, not the submitted values. `/health` is at DEBUG. The user id comes from `request.state`, set by the auth dependency.
+- AMI-56 `[ws]` and `[rtc]`: `Call.conn` (`ConnInfo`) holds the connection's facts.
+  - WebSocket times are ms from the connect attempt; WebRTC times are ms from the offer.
+  - The selected pair comes from aioice's nominated pair (a private attribute, read defensively; it logs "unknown" if that changes), as types and protocols only. Candidate addresses and the SDP are never logged.
+  - `summary.json` `client` repeats these facts, plus the client log's name and whether it exists yet.
+- AMI-56 ops: `scripts/pull_vm_logs.sh` packs `/app/logs` on the VM with `docker compose cp`, then fetches it with gcloud scp into the git-ignored `backend/logs/vm/`.
+- AMI-56 client log (2026-10-31): one logger per page (`src/lib/clientlog.ts`).
+  - Libraries (`api`, `auth`, `media`) log to it directly. `CallSocket` takes a `log` option, `RtcSession` uses its existing `onLog`, and the room's own `withLog` lines reach it through `setLogSink`.
+  - The room's `[tag]` lines are filed by area: `state`, `stage`, `event`, `say` and the rest go under `[room]`, and `mic`, `audio` and `camera` under `[media]`.
+  - The `?debug=1` panel renders the client log's last 600 lines, so the panel and the shipped log are the same.
+- AMI-56 what is logged:
+  - `[ws]` frames by event name only, never their contents.
+  - The interviewer's line (`say`, and the room's "line shown") clipped to 80 characters, because the ticket asks for the line shown.
+  - API paths with query names but not values.
+  - `[auth]`: present or missing and the expiry, never the token.
+  - Per-second `[audio]` lines at debug level.
+  - Redaction on the client (Bearer, JWT, `sb_*` keys, `token=`, `access_token=`, `password=`, `apikey=`, JSON token and password fields, emails, SDP), then again on the server.
+- AMI-56 sending:
+  - Every 10 s, plus an early flush on a warning or error (at most one per 5 s).
+  - Batches stay under the server's limits: 500 lines or 120 KB signed in, 100 lines or 30 KB anonymous.
+  - The JWT goes in the `Authorization` header on regular flushes and in the body's `token` for the beacon (60 KB batches), with a keepalive `fetch` when the browser refuses the beacon.
+  - A 429 waits for `Retry-After` and keeps the lines. A network error or 5xx keeps them and backs off from 10 s to 5 minutes. A 413 or 422 drops the batch, since no retry would fix it.
+  - Nothing is sent before `startClientLog()`, which the root layout calls, so unit tests never post.
+  - The room sets `session_id` while it's mounted and flushes when it closes. `page_id` is 12 random characters per page load.
+

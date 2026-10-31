@@ -5,6 +5,13 @@
 // outbound track and drops unplayed audio itself (IMPLEMENTATION_PLAN.md › WebSocket protocol).
 //
 // Everything browser-specific is injectable so the signaling state machine is unit-testable.
+//
+// `onLog` gets `[rtc]` and `[media]` lines for the client log (AMI-56): ICE servers (hosts only),
+// local candidate types, every ICE/connection/signaling state change, the selected pair and DTLS
+// state once connected, audio bytes every 10 s, and getUserMedia and AudioContext results.
+
+import type { Level } from './clientlog';
+import { iceHosts } from './ice';
 
 export type Signal =
 	{ event: 'offer'; sdp: string } | { event: 'ice'; candidate: RTCIceCandidateInit };
@@ -52,6 +59,9 @@ export const browserDeps = (): RtcDeps => ({
 	createAudioContext: () => (typeof AudioContext === 'undefined' ? null : new AudioContext())
 });
 
+/** How often a connected call reports its audio bytes. */
+export const AUDIO_REPORT_MS = 10_000;
+
 export class RtcSession {
 	phase: RtcPhase = 'idle';
 	private pc: RTCPeerConnection | null = null;
@@ -64,20 +74,45 @@ export class RtcSession {
 	private lastPackets = 0;
 	private pendingIce: RTCIceCandidateInit[] = [];
 	private remoteSet = false;
+	private statsTimer: ReturnType<typeof setInterval> | null = null;
+	private audioOut = 0;
+	private audioIn = 0;
 
 	constructor(
 		private readonly deps: RtcDeps = browserDeps(),
-		private readonly onLog: (line: string) => void = () => {}
+		private readonly onLog: (line: string, level?: Level) => void = () => {}
 	) {}
 
 	/** Step 1 (pre-join): open the microphone and the level meter. Calling it again switches the
 	 *  input device; before Join that only replaces the local stream, nothing is connected yet. */
 	async openMic(deviceId?: string): Promise<void> {
-		const next = await this.deps.getUserMedia(micConstraints(deviceId));
+		this.onLog(
+			`[media] getUserMedia audio, ${deviceId ? 'a chosen device' : 'the default device'}, echoCancellation noiseSuppression autoGainControl`,
+			'debug'
+		);
+		let next: MediaStream;
+		try {
+			next = await this.deps.getUserMedia(micConstraints(deviceId));
+		} catch (e) {
+			const err = e as { name?: string; message?: string };
+			this.onLog(
+				`[media] getUserMedia audio failed: ${err.name ?? 'Error'}: ${err.message ?? String(e)}`,
+				'error'
+			);
+			throw e;
+		}
+		const tracks = next.getAudioTracks();
+		const rate = tracks[0]?.getSettings?.().sampleRate;
+		this.onLog(
+			`[media] microphone open: ${tracks.length} audio track(s)${rate ? `, ${rate} Hz` : ''}`
+		);
 		this.mic?.getTracks().forEach((t) => t.stop());
 		this.mic = next;
 		for (const t of next.getAudioTracks()) t.enabled = this.micEnabled;
-		this.ctx ??= this.deps.createAudioContext();
+		if (!this.ctx) {
+			this.ctx = this.deps.createAudioContext();
+			this.onLog(`[media] AudioContext ${this.ctx ? this.ctx.state : 'unavailable'}`);
+		}
 		if (this.ctx) {
 			this.analyser = this.ctx.createAnalyser();
 			this.analyser.fftSize = 2048;
@@ -120,9 +155,9 @@ export class RtcSession {
 		if (this.ctx && this.ctx.state === 'suspended') {
 			try {
 				await this.ctx.resume();
-				this.onLog('[audio] context resumed');
+				this.onLog(`[media] AudioContext suspended→${this.ctx.state}`);
 			} catch (e) {
-				this.onLog('[audio] resume failed: ' + String(e));
+				this.onLog('[media] AudioContext resume failed: ' + String(e), 'warn');
 			}
 		}
 	}
@@ -138,8 +173,19 @@ export class RtcSession {
 		iceServers: RTCIceServer[]
 	): Promise<string> {
 		if (!this.mic) throw new Error('openMic() first');
+		this.onLog(`[rtc] ICE servers: ${iceHosts(iceServers)}`);
 		const pc = this.deps.createPeer({ iceServers });
 		this.pc = pc;
+		const gathered = new Map<string, number>();
+		pc.onicegatheringstatechange = () => this.onLog(`[rtc] ice gathering ${pc.iceGatheringState}`);
+		pc.oniceconnectionstatechange = () =>
+			this.onLog(
+				`[rtc] ice connection ${pc.iceConnectionState}`,
+				pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected'
+					? 'warn'
+					: 'info'
+			);
+		pc.onsignalingstatechange = () => this.onLog(`[rtc] signaling ${pc.signalingState}`, 'debug');
 		for (const t of this.mic.getTracks()) pc.addTrack(t, this.mic);
 		pc.ontrack = (e) => {
 			const stream = e.streams[0];
@@ -159,12 +205,32 @@ export class RtcSession {
 			this.onLog('[rtc] interviewer track received');
 		};
 		pc.onconnectionstatechange = () => {
-			this.onLog('[rtc] ' + pc.connectionState);
-			if (pc.connectionState === 'connected') this.phase = 'connected';
-			if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.phase = 'closed';
+			const state = pc.connectionState;
+			this.onLog(
+				'[rtc] connection ' + state,
+				state === 'failed' ? 'error' : state === 'disconnected' ? 'warn' : 'info'
+			);
+			if (state === 'connected') {
+				this.phase = 'connected';
+				void this.reportPair();
+				this.statsTimer ??= setInterval(() => void this.reportAudio(), AUDIO_REPORT_MS);
+			}
+			if (state === 'failed' || state === 'closed') this.phase = 'closed';
 		};
 		pc.onicecandidate = (e) => {
-			if (e.candidate) send({ event: 'ice', candidate: e.candidate.toJSON() });
+			if (e.candidate) {
+				const kind = `${e.candidate.type ?? 'unknown'}/${e.candidate.protocol ?? '?'}`;
+				gathered.set(kind, (gathered.get(kind) ?? 0) + 1);
+				this.onLog(`[rtc] local candidate ${kind}`, 'debug');
+				send({ event: 'ice', candidate: e.candidate.toJSON() });
+			} else {
+				const total = [...gathered.values()].reduce((a, b) => a + b, 0);
+				const kinds = [...gathered].map(([k, n]) => `${k} ${n}`).join(', ');
+				this.onLog(
+					`[rtc] gathered ${total} local candidate(s)${total ? ': ' + kinds : ''}`,
+					total ? 'info' : 'warn'
+				);
+			}
 		};
 		const offer = await pc.createOffer({ offerToReceiveAudio: true });
 		await pc.setLocalDescription(offer);
@@ -222,7 +288,76 @@ export class RtcSession {
 		return out;
 	}
 
+	/** Once connected: which candidate pair carries the call (host, srflx or relay, and protocol),
+	 *  and the DTLS state, from getStats. */
+	private async reportPair(): Promise<void> {
+		const pc = this.pc;
+		if (!pc) return;
+		try {
+			const rows = new Map<string, Record<string, unknown>>();
+			(await pc.getStats()).forEach((r: Record<string, unknown>) => rows.set(String(r.id), r));
+			let pair: Record<string, unknown> | undefined;
+			let dtls: unknown;
+			for (const r of rows.values())
+				if (r.type === 'transport') {
+					dtls = r.dtlsState;
+					if (r.selectedCandidatePairId) pair = rows.get(String(r.selectedCandidatePairId));
+				}
+			if (!pair)
+				for (const r of rows.values())
+					if (
+						r.type === 'candidate-pair' &&
+						(r.selected || (r.nominated && r.state === 'succeeded'))
+					)
+						pair = r;
+			if (!pair) {
+				this.onLog('[rtc] connected, but getStats has no selected candidate pair', 'warn');
+				return;
+			}
+			const side = (id: unknown) => {
+				const c = rows.get(String(id));
+				return `${c?.candidateType ?? '?'}/${c?.protocol ?? '?'}`;
+			};
+			const rtt =
+				typeof pair.currentRoundTripTime === 'number'
+					? `, rtt ${Math.round(pair.currentRoundTripTime * 1000)}ms`
+					: '';
+			this.onLog(
+				`[rtc] selected pair: local ${side(pair.localCandidateId)} ↔ remote ${side(pair.remoteCandidateId)}${rtt}; dtls ${dtls ?? 'unknown'}`
+			);
+		} catch (e) {
+			this.onLog('[rtc] getStats failed: ' + String(e), 'warn');
+		}
+	}
+
+	/** Every AUDIO_REPORT_MS while connected: audio bytes each way, so a silent leg shows. */
+	private async reportAudio(): Promise<void> {
+		const pc = this.pc;
+		if (!pc) return;
+		try {
+			let out = 0;
+			let inn = 0;
+			(await pc.getStats()).forEach(
+				(r: { type?: string; kind?: string; bytesSent?: number; bytesReceived?: number }) => {
+					if (r.kind !== 'audio') return;
+					if (r.type === 'outbound-rtp') out = r.bytesSent ?? 0;
+					if (r.type === 'inbound-rtp') inn = r.bytesReceived ?? 0;
+				}
+			);
+			this.onLog(
+				`[rtc] audio sent ${out} bytes (+${out - this.audioOut}), received ${inn} bytes (+${inn - this.audioIn})`,
+				out === this.audioOut || inn === this.audioIn ? 'warn' : 'debug'
+			);
+			this.audioOut = out;
+			this.audioIn = inn;
+		} catch (e) {
+			this.onLog('[rtc] getStats failed: ' + String(e), 'warn');
+		}
+	}
+
 	close(): void {
+		if (this.statsTimer) clearInterval(this.statsTimer);
+		this.statsTimer = null;
 		this.mic?.getTracks().forEach((t) => t.stop());
 		this.mic = null;
 		try {

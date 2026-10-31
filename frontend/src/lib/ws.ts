@@ -4,6 +4,12 @@
 // Protocol: IMPLEMENTATION_PLAN.md › Shared Contracts › WebSocket protocol. The `auth` frame is
 // sent first when a token is given (the authenticated `/ws/call` route); the dev route `/ws/dev`
 // needs none, so pass `token: null` there. No reconnect: a dropped socket ends the interview.
+//
+// With `log`, the socket narrates itself for the client log (AMI-56): host, open time, every
+// close (code, reason, clean, duration), errors, frames by event name only (never their
+// contents) and the keep-alive.
+
+import type { Level } from './clientlog';
 
 export type InterviewerState = 'listening' | 'thinking' | 'saying';
 export type SayKind =
@@ -143,6 +149,8 @@ export interface CallSocketOptions {
 	keepaliveMs?: number;
 	/** How long the socket may stay connecting before the room gives up; CONNECT_TIMEOUT_MS. */
 	connectTimeoutMs?: number;
+	/** `[ws] …` lines for the client log. */
+	log?: (line: string, level?: Level) => void;
 }
 
 /** A `ping` every 25 s keeps the call socket alive through Cloudflare's ~100 s idle limit. */
@@ -158,12 +166,20 @@ export class CallSocket {
 	private finished = false;
 	private keepalive: ReturnType<typeof setInterval> | null = null;
 	private connecting: ReturnType<typeof setTimeout> | null = null;
+	private readonly startedAt = Date.now();
+	private openedAt: number | null = null;
+	private pings = 0;
+	private readonly log: (line: string, level?: Level) => void;
 
 	constructor(private readonly opts: CallSocketOptions) {
+		this.log = opts.log ?? (() => {});
 		const factory = opts.factory ?? ((u) => new WebSocket(u));
+		this.log(`[ws] connecting to ${where(opts.url)}`);
 		this.ws = factory(opts.url);
 		this.connecting = setTimeout(() => this.giveUp(), opts.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
 		this.ws.onopen = () => {
+			this.openedAt = Date.now();
+			this.log(`[ws] open after ${this.openedAt - this.startedAt}ms`);
 			this.stopConnecting();
 			this.keepalive = setInterval(
 				() => this.send({ event: 'ping' }),
@@ -185,15 +201,32 @@ export class CallSocket {
 			try {
 				raw = JSON.parse(m.data);
 			} catch {
+				this.log('[ws] ← a frame that is not JSON', 'warn');
 				opts.handlers.onUnknown?.(m.data);
 				return;
 			}
+			const name = (raw as { event?: unknown } | null)?.event;
+			this.log(
+				`[ws] ← ${typeof name === 'string' ? name.slice(0, 32) : 'a frame with no event'}`,
+				'debug'
+			);
 			const ev = parseServerEvent(raw);
 			if (ev) opts.handlers.onEvent(ev);
 			else opts.handlers.onUnknown?.(raw);
 		};
-		this.ws.onclose = (e: CloseEvent) => this.finish(e.code, e.reason);
-		this.ws.onerror = () => opts.handlers.onError?.();
+		this.ws.onclose = (e: CloseEvent) => {
+			const open = this.openedAt !== null;
+			const ms = Date.now() - (this.openedAt ?? this.startedAt);
+			this.log(
+				`[ws] closed code=${e.code} reason="${e.reason ?? ''}" clean=${e.wasClean ?? false} ${open ? `after ${ms}ms open, ${this.pings} pings` : `before opening, after ${ms}ms`}`,
+				e.code === 1000 && open ? 'info' : 'warn'
+			);
+			this.finish(e.code, e.reason);
+		};
+		this.ws.onerror = () => {
+			this.log('[ws] error', 'warn');
+			opts.handlers.onError?.();
+		};
 	}
 
 	get isOpen(): boolean {
@@ -201,8 +234,13 @@ export class CallSocket {
 	}
 
 	send(ev: ClientEvent): boolean {
-		if (!this.isOpen) return false;
+		if (!this.isOpen) {
+			this.log(`[ws] → ${ev.event} not sent: the socket isn't open`, 'debug');
+			return false;
+		}
 		this.ws.send(JSON.stringify(ev));
+		if (ev.event === 'ping') this.pings++;
+		this.log(`[ws] → ${ev.event}`, 'debug');
 		return true;
 	}
 
@@ -239,12 +277,26 @@ export class CallSocket {
 
 	private giveUp(): void {
 		if (this.ws.readyState !== 0) return;
+		this.log(
+			`[ws] still connecting after ${Date.now() - this.startedAt}ms; giving up (close ${CLOSE_CONNECT_TIMEOUT})`,
+			'error'
+		);
 		try {
 			this.ws.close();
 		} catch {
 			/* still report it below */
 		}
 		this.finish(CLOSE_CONNECT_TIMEOUT, 'connect timeout');
+	}
+}
+
+/** The socket's host and path for a log line (never a query string). */
+function where(url: string): string {
+	try {
+		const u = new URL(url, 'http://local');
+		return u.host === 'local' ? u.pathname : `${u.protocol}//${u.host}${u.pathname}`;
+	} catch {
+		return 'an unparseable URL';
 	}
 }
 

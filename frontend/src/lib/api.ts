@@ -1,5 +1,6 @@
 import { PUBLIC_API_URL } from '$app/env/public';
 import { apiBase, pageProtocol } from './endpoints';
+import { clientLog } from './clientlog';
 import { accessToken } from './supabase';
 
 /** Non-2xx response from the backend; `detail` is the backend's `{"detail": "..."}`. */
@@ -31,6 +32,14 @@ export function errorText(e: unknown): string {
 
 export type TokenSource = () => Promise<string | null>;
 
+/** A path for the log: query names kept, values dropped ("/questions?tag&q"). */
+export function logPath(path: string): string {
+	const [p, q] = path.split('?', 2);
+	if (!q) return p;
+	const names = [...new URLSearchParams(q).keys()];
+	return `${p}?${[...new Set(names)].join('&')}`;
+}
+
 /** Authenticated JSON client for the backend REST API (`/api/...`). */
 export function makeApi(baseUrl: string, getToken: TokenSource, fetchFn: typeof fetch = fetch) {
 	async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -38,11 +47,21 @@ export function makeApi(baseUrl: string, getToken: TokenSource, fetchFn: typeof 
 		const headers: Record<string, string> = { Accept: 'application/json' };
 		if (token) headers['Authorization'] = `Bearer ${token}`;
 		if (body !== undefined) headers['Content-Type'] = 'application/json';
-		const res = await fetchFn(`${baseUrl}/api${path}`, {
-			method,
-			headers,
-			body: body === undefined ? undefined : JSON.stringify(body)
-		});
+		// `[api]` line: method, path (query names only, never values), status, time, error detail
+		const what = `${method} /api${logPath(path)}`;
+		const started = Date.now();
+		let res: Response;
+		try {
+			res = await fetchFn(`${baseUrl}/api${path}`, {
+				method,
+				headers,
+				body: body === undefined ? undefined : JSON.stringify(body)
+			});
+		} catch (e) {
+			clientLog.log('api', 'error', `${what} failed after ${Date.now() - started}ms: ${String(e)}`);
+			throw e;
+		}
+		const ms = Date.now() - started;
 		if (!res.ok) {
 			let detail = res.statusText;
 			let body: unknown = null;
@@ -53,8 +72,14 @@ export function makeApi(baseUrl: string, getToken: TokenSource, fetchFn: typeof 
 			} catch {
 				/* non-JSON error body */
 			}
+			clientLog.log(
+				'api',
+				res.status >= 500 ? 'error' : 'warn',
+				`${what} ${res.status} ${ms}ms: ${errorText(new ApiError(res.status, detail, body))}`
+			);
 			throw new ApiError(res.status, detail, body);
 		}
+		clientLog.log('api', 'info', `${what} ${res.status} ${ms}ms`);
 		if (res.status === 204) return undefined as T;
 		return (await res.json()) as T;
 	}

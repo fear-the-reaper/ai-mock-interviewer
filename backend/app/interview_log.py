@@ -7,6 +7,8 @@ filter routes exactly that interview's records (bridge, Brain, grading tasks, lm
     <LOG_DIR>/interviews/<YYYY-MM-DD>T<HH-MM-SS>_<interview_id>.log
 
 plus `<same>.summary.json` (timings) and `<same>.report.json` (the final report) at the end.
+AMI-56: the browser's own log of the session is `<same>.client.log` (app/clientlog.py). Whichever
+file comes first fixes the stem; the other reuses it (`find_stem`).
 """
 
 from __future__ import annotations
@@ -44,13 +46,29 @@ class _ForInterview(logging.Filter):
         return record.levelno >= logging.INFO or record.name.startswith("app.")
 
 
+def find_stem(directory: Path, interview_id: str) -> str | None:
+    """The stem already used for this interview's files (its server log or its client log), the
+    newest if there are several; None before either exists."""
+    found = sorted(
+        {p.name.split(".", 1)[0] for p in directory.glob(f"*_{interview_id}.*log")},
+        reverse=True,
+    )
+    return found[0] if found else None
+
+
+def new_stem(interview_id: str) -> str:
+    return f"{datetime.now().strftime('%Y-%m-%dT%H-%M-%S')}_{interview_id}"
+
+
 class InterviewLog:
     def __init__(self, interview_id: str, log_dir: Path) -> None:
         self.interview_id = interview_id
         self.dir = log_dir / "interviews"
         self.dir.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
-        base = self.dir / f"{stamp}_{interview_id}"
+        # AMI-56: the page may have sent its client log before the socket opened.
+        stem = find_stem(self.dir, interview_id) or new_stem(interview_id)
+        base = self.dir / stem
+        self.client_log_path = Path(f"{base}.client.log")
         self.path = base.with_suffix(".log")
         self.summary_path = Path(f"{base}.summary.json")
         self.report_path = Path(f"{base}.report.json")

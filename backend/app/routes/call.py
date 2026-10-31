@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -52,30 +53,43 @@ def get_bridge_factory() -> BridgeFactory:
 BridgeDep = Depends(get_bridge_factory)
 
 
-async def _close(ws: WebSocket, code: int, reason: str) -> None:
-    log.warning("ws/call closing code=%d: %s", code, reason)
+def _ms(t0: float) -> int:
+    return int((time.monotonic() - t0) * 1000)
+
+
+async def _close(ws: WebSocket, code: int, reason: str, t0: float | None = None) -> None:
+    after = f" after {_ms(t0)}ms" if t0 is not None else ""
+    log.warning("ws/call closing code=%d%s: %s", code, after, reason)
     if ws.client_state == WebSocketState.CONNECTED:
         await ws.close(code=code, reason=reason[:120])
 
 
 async def _authenticate(
-    ws: WebSocket, settings: Settings, db: Db
+    ws: WebSocket, settings: Settings, db: Db, t0: float | None = None
 ) -> tuple[dict[str, Any], dict[str, Any]] | None:
     """Read the auth frame; return (session row, token claims), or close and return None."""
     try:
         raw = await asyncio.wait_for(ws.receive_text(), AUTH_TIMEOUT_S)
     except TimeoutError:
-        await _close(ws, CLOSE_AUTH, "auth frame not received in time")
+        await _close(ws, CLOSE_AUTH, "auth frame not received in time", t0)
         return None
-    except (WebSocketDisconnect, RuntimeError):
+    except WebSocketDisconnect as e:
+        log.warning(
+            "ws/call closed by the client before auth: code=%s reason=%r after %sms",
+            e.code,
+            e.reason or "",
+            _ms(t0) if t0 is not None else "-",
+        )
+        return None
+    except RuntimeError:
         return None
     try:
         frame = json.loads(raw)
     except ValueError:
-        await _close(ws, CLOSE_AUTH, "first frame is not JSON")
+        await _close(ws, CLOSE_AUTH, "first frame is not JSON", t0)
         return None
     if not isinstance(frame, dict) or frame.get("event") != "auth":
-        await _close(ws, CLOSE_AUTH, "first frame must be auth")
+        await _close(ws, CLOSE_AUTH, "first frame must be auth", t0)
         return None
     session_id = str(frame.get("session_id") or frame.get("interview_id") or "")
     token = str(frame.get("token") or "")
@@ -87,14 +101,14 @@ async def _authenticate(
             leeway=settings.JWT_LEEWAY_S,
         )
     except AuthError as e:
-        await _close(ws, CLOSE_AUTH, f"invalid token: {e}")
+        await _close(ws, CLOSE_AUTH, f"invalid token: {e}", t0)
         return None
     row = await db.get_session(session_id) if session_id else None
     if row is None or str(row.get("user_id")) != str(claims["sub"]):
-        await _close(ws, CLOSE_AUTH, "session not found for this user")
+        await _close(ws, CLOSE_AUTH, "session not found for this user", t0)
         return None
     if row.get("status") != "IN_PROGRESS":
-        await _close(ws, CLOSE_STATE, f"session is {row.get('status')}")
+        await _close(ws, CLOSE_STATE, f"session is {row.get('status')}", t0)
         return None
     return row, claims
 
@@ -138,14 +152,23 @@ async def call_socket(
     make_bridge: BridgeFactory = BridgeDep,
 ) -> None:
     settings = get_settings()
+    t0 = time.monotonic()
+    # AMI-56: every attempt. The client's address as uvicorn resolved it: X-Forwarded-For is
+    # trusted only from Caddy on 127.0.0.1 (deploy/Dockerfile), so this is the browser's side.
+    peer = ws.client.host if ws.client else "-"
+    origin = (ws.headers.get("origin") or "-")[:200]
+    agent = (ws.headers.get("user-agent") or "-")[:300]
+    log.info("ws/call connect attempt ip=%s origin=%s ua=%r", peer, origin, agent)
     await ws.accept()
-    auth = await _authenticate(ws, settings, db)
+    accept_ms = _ms(t0)
+    log.info("ws/call accepted in %dms (ip=%s); waiting for the auth frame", accept_ms, peer)
+    auth = await _authenticate(ws, settings, db, t0)
     if auth is None:
         return
     session, claims = auth
     name = account_name(claims)
     if name is None:
-        await _close(ws, CLOSE_NAME, "name required")
+        await _close(ws, CLOSE_NAME, "name required", t0)
         return
     call = Call(
         interview_id=str(session["id"]),  # the session id (the loop's historic name)
@@ -153,10 +176,15 @@ async def call_socket(
         clock=InactivityClock(settings.INACTIVITY_WARN_S, settings.INACTIVITY_CANCEL_S),
     )
     call.persona = str((session.get("interview_snapshot") or {}).get("interviewer_persona") or "")
-    # The client's address as uvicorn resolved it: X-Forwarded-For is trusted only from Caddy on
-    # 127.0.0.1 (deploy/Dockerfile), so this is the browser's side, not Caddy's.
-    peer = ws.client.host if ws.client else "-"
-    log.info("session=%s authenticated user=%s client=%s", call.interview_id, call.user_id, peer)
+    call.conn.t0, call.conn.ip, call.conn.origin, call.conn.user_agent = t0, peer, origin, agent
+    call.conn.accept_ms, call.conn.auth_ms = accept_ms, _ms(t0)
+    log.info(
+        "session=%s authenticated user=%s client=%s in %dms",
+        call.interview_id,
+        call.user_id,
+        peer,
+        call.conn.auth_ms,
+    )
     try:
         snapshot = session["interview_snapshot"]
         previous, earlier = await _history(
@@ -179,4 +207,4 @@ async def call_socket(
         await run_session(ws, call, bridge, brain, DbHooks(db))
     except Exception:  # noqa: BLE001  unexpected: the loop/bridge already logged details
         log.exception("interview=%s session failed", call.interview_id)
-        await _close(ws, CLOSE_ERROR, "internal error")
+        await _close(ws, CLOSE_ERROR, "internal error", t0)

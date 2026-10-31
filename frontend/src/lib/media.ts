@@ -2,6 +2,7 @@
 // (docs/wave10-product.md §6.4): its stream is never added to the peer connection, sent or
 // recorded. Browser calls are injectable for tests.
 
+import { clientLog } from './clientlog';
 export interface MediaDeps {
 	getUserMedia: (c: MediaStreamConstraints) => Promise<MediaStream>;
 	enumerateDevices: () => Promise<MediaDeviceInfo[]>;
@@ -31,11 +32,17 @@ export async function listInputs(deps: MediaDeps = browserMedia()): Promise<Devi
 		all
 			.filter((d) => d.kind === kind && d.deviceId)
 			.map((d, i) => ({ id: d.deviceId, label: d.label || `${noun} ${i + 1}` }));
-	return {
+	const lists = {
 		mics: pick('audioinput', 'Microphone'),
 		cameras: pick('videoinput', 'Camera'),
 		speakers: canPickSpeaker() ? pick('audiooutput', 'Speaker') : []
 	};
+	clientLog.log(
+		'media',
+		'info',
+		`devices: ${lists.mics.length} microphone(s), ${lists.cameras.length} camera(s), ${lists.speakers.length} speaker(s)${canPickSpeaker() ? '' : ' (no speaker choice in this browser)'}`
+	);
+	return lists;
 }
 
 /** Chrome and Edge can route an <audio> element to a chosen output; Firefox and Safari can't. */
@@ -105,7 +112,24 @@ export class LocalCamera {
 
 	async open(deviceId?: string): Promise<MediaStream> {
 		this.close();
-		this.stream = await this.deps.getUserMedia(CAMERA_CONSTRAINTS(deviceId));
+		clientLog.log(
+			'media',
+			'debug',
+			`getUserMedia video, ${deviceId ? 'a chosen device' : 'the default device'}, facingMode user`
+		);
+		try {
+			this.stream = await this.deps.getUserMedia(CAMERA_CONSTRAINTS(deviceId));
+		} catch (e) {
+			const err = e as { name?: string; message?: string };
+			clientLog.log(
+				'media',
+				'warn',
+				`getUserMedia video failed: ${err.name ?? 'Error'}: ${err.message ?? String(e)}`
+			);
+			throw e;
+		}
+		const s = this.stream.getVideoTracks?.()[0]?.getSettings?.();
+		clientLog.log('media', 'info', `camera open${s?.width ? `: ${s.width}x${s.height}` : ''}`);
 		return this.stream;
 	}
 

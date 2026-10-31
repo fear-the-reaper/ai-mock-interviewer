@@ -217,6 +217,57 @@ END_OF_ANSWER = EndOfAnswer()
 
 
 @dataclass
+class ConnInfo:
+    """AMI-56: the browser's connection for this interview, for the [ws]/[rtc] lines and the
+    summary's `client` block. Times are ms: the WebSocket ones from the connect attempt, the
+    WebRTC ones from the offer."""
+
+    user_agent: str = ""
+    origin: str = ""
+    ip: str = ""
+    t0: float = field(default_factory=time.monotonic)  # the WebSocket connect attempt
+    accept_ms: int | None = None
+    auth_ms: int | None = None
+    pings: int = 0
+    offer_at: float | None = None
+    offer_ms: int | None = None
+    answer_ms: int | None = None
+    ice_connected_ms: int | None = None
+    connected_ms: int | None = None
+    first_audio_in_ms: int | None = None
+    first_audio_out_ms: int | None = None
+    selected_pair: str | None = None
+    local_candidates: dict[str, int] = field(default_factory=dict)
+    remote_candidates: dict[str, int] = field(default_factory=dict)
+
+    def since_connect(self) -> int:
+        return int((time.monotonic() - self.t0) * 1000)
+
+    def since_offer(self) -> int | None:
+        return None if self.offer_at is None else int((time.monotonic() - self.offer_at) * 1000)
+
+    def summary(self, log_file: str | None = None, log_file_present: bool = False) -> dict:
+        return {
+            "user_agent": self.user_agent,
+            "origin": self.origin,
+            "log_file": log_file,
+            "log_file_present": log_file_present,
+            "ws": {"accept_ms": self.accept_ms, "auth_ms": self.auth_ms, "pings": self.pings},
+            "rtc": {
+                "offer_ms": self.offer_ms,
+                "answer_ms": self.answer_ms,
+                "ice_connected_ms": self.ice_connected_ms,
+                "connected_ms": self.connected_ms,
+                "first_audio_in_ms": self.first_audio_in_ms,
+                "first_audio_out_ms": self.first_audio_out_ms,
+                "selected_pair": self.selected_pair,
+                "local_candidates": dict(self.local_candidates),
+                "remote_candidates": dict(self.remote_candidates),
+            },
+        }
+
+
+@dataclass
 class Call:
     """Shared between the Live bridge and the Brain loop for one interview."""
 
@@ -252,6 +303,7 @@ class Call:
     live_bytes_since_log: int = 0  # bytes sent to Live since the last [live] aggregate line
     mic_activity_at: float | None = None  # bridge clock time of the last MicActivity event
     buffer_overflow_warned: bool = False
+    conn: ConnInfo = field(default_factory=ConnInfo)  # AMI-56: the browser's connection
 
     def set_state(self, new: SpeakState, **detail: object) -> None:
         """Log the transition under [live] and queue a `state` event. No-op if unchanged."""
