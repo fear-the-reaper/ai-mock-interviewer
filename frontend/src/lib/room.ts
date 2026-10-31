@@ -1,6 +1,7 @@
 // Pure state for the interview room: a reducer over server events plus the debug-log helpers.
 // Keeping this out of the component makes the page's behaviour unit-testable without a browser.
 
+import { CLOSE_CONNECT_TIMEOUT } from './ws';
 import type { EndStatus, InterviewerState, SayKind, ServerEvent, Stage } from './ws';
 
 export type RoomPhase = 'idle' | 'starting' | 'connecting' | 'live' | 'ended';
@@ -25,8 +26,9 @@ export interface RoomState {
 	error: string | null;
 	/** True from the first End click until `ended` arrives; the End button stays disabled. */
 	ending: boolean;
-	/** Why the server closed the socket early, when it said so (close 4422 → name_required). */
-	closeReason: 'name_required' | null;
+	/** Why the socket closed early: the server said so (close 4422 → name_required), or it
+	 *  never opened (unreachable, AMI-55). */
+	closeReason: 'name_required' | 'unreachable' | null;
 	/** Epoch ms when the candidate joined (the elapsed timer), null before Join. */
 	joinedAt: number | null;
 }
@@ -208,6 +210,19 @@ export function requestEnd(s: RoomState): { state: RoomState; send: boolean } {
 		return { state: s, send: false };
 	}
 	return { state: withLog({ ...s, ending: true }, '[sent] end'), send: true };
+}
+
+/**
+ * The socket closed, or gave up, before it ever opened: nothing reached the interview server
+ * (BUGS.md #20). The room says so instead of waiting on "joining…"; the log keeps the code.
+ */
+export function connectFailed(s: RoomState, code: number): RoomState {
+	if (s.phase === 'ended') return s;
+	const why = code === CLOSE_CONNECT_TIMEOUT ? `${code}, no answer in 15 s` : String(code);
+	return withLog(
+		{ ...s, phase: 'ended', status: 'ABORTED', secondsLeft: null, closeReason: 'unreachable' },
+		`[ws] could not connect to the interview server (close ${why})`
+	);
 }
 
 /** A dropped socket before `ended` counts as ABORTED (overview: no resume). */

@@ -41,7 +41,9 @@ export type ClientEvent =
 	| { event: 'auth'; session_id: string; interview_id: string; token: string }
 	| { event: 'offer'; sdp: string }
 	| { event: 'ice'; candidate: RTCIceCandidateInit }
-	| { event: 'end' };
+	| { event: 'end' }
+	// keep-alive (AMI-55): Cloudflare closes a WebSocket after ~100 s without traffic
+	| { event: 'ping' };
 
 const INTERVIEWER_STATES: readonly string[] = ['listening', 'thinking', 'saying'];
 const SAY_KINDS: readonly string[] = [
@@ -137,16 +139,36 @@ export interface CallSocketOptions {
 	token: string | null;
 	handlers: CallSocketHandlers;
 	factory?: SocketFactory;
+	/** Ping interval while open; KEEPALIVE_MS by default. */
+	keepaliveMs?: number;
+	/** How long the socket may stay connecting before the room gives up; CONNECT_TIMEOUT_MS. */
+	connectTimeoutMs?: number;
 }
+
+/** A `ping` every 25 s keeps the call socket alive through Cloudflare's ~100 s idle limit. */
+export const KEEPALIVE_MS = 25_000;
+/** A socket that hasn't opened by then never will (BUGS.md #20: it can hang in CONNECTING). */
+export const CONNECT_TIMEOUT_MS = 15_000;
+/** The close code reported when the socket gave up connecting (mirrors HTTP 408). */
+export const CLOSE_CONNECT_TIMEOUT = 4408;
 
 export class CallSocket {
 	private readonly ws: WebSocket;
 	private closedByUs = false;
+	private finished = false;
+	private keepalive: ReturnType<typeof setInterval> | null = null;
+	private connecting: ReturnType<typeof setTimeout> | null = null;
 
 	constructor(private readonly opts: CallSocketOptions) {
 		const factory = opts.factory ?? ((u) => new WebSocket(u));
 		this.ws = factory(opts.url);
+		this.connecting = setTimeout(() => this.giveUp(), opts.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
 		this.ws.onopen = () => {
+			this.stopConnecting();
+			this.keepalive = setInterval(
+				() => this.send({ event: 'ping' }),
+				opts.keepaliveMs ?? KEEPALIVE_MS
+			);
 			if (opts.token) {
 				this.send({
 					event: 'auth',
@@ -170,7 +192,7 @@ export class CallSocket {
 			if (ev) opts.handlers.onEvent(ev);
 			else opts.handlers.onUnknown?.(raw);
 		};
-		this.ws.onclose = (e: CloseEvent) => opts.handlers.onClose(e.code, e.reason);
+		this.ws.onclose = (e: CloseEvent) => this.finish(e.code, e.reason);
 		this.ws.onerror = () => opts.handlers.onError?.();
 	}
 
@@ -190,9 +212,39 @@ export class CallSocket {
 	}
 
 	close(): void {
+		this.stopTimers();
 		if (this.closedByUs) return;
 		this.closedByUs = true;
 		if (this.ws.readyState === 0 || this.ws.readyState === 1) this.ws.close(1000, 'client');
+	}
+
+	private stopConnecting(): void {
+		if (this.connecting) clearTimeout(this.connecting);
+		this.connecting = null;
+	}
+
+	private stopTimers(): void {
+		this.stopConnecting();
+		if (this.keepalive) clearInterval(this.keepalive);
+		this.keepalive = null;
+	}
+
+	/** onClose fires once, whether the browser closed the socket or we gave up on it. */
+	private finish(code: number, reason: string): void {
+		this.stopTimers();
+		if (this.finished) return;
+		this.finished = true;
+		this.opts.handlers.onClose(code, reason);
+	}
+
+	private giveUp(): void {
+		if (this.ws.readyState !== 0) return;
+		try {
+			this.ws.close();
+		} catch {
+			/* still report it below */
+		}
+		this.finish(CLOSE_CONNECT_TIMEOUT, 'connect timeout');
 	}
 }
 

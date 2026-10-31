@@ -1,5 +1,5 @@
 import { PUBLIC_API_URL } from '$app/env/public';
-import { pageProtocol, secureEndpoint } from './endpoints';
+import { apiBase, pageProtocol } from './endpoints';
 import { accessToken } from './supabase';
 
 /** Non-2xx response from the backend; `detail` is the backend's `{"detail": "..."}`. */
@@ -66,4 +66,5 @@ export function makeApi(baseUrl: string, getToken: TokenSource, fetchFn: typeof 
 	};
 }
 
-export const api = makeApi(secureEndpoint(PUBLIC_API_URL, pageProtocol()), accessToken);
+// '' deployed: calls go to /api on this origin and the edge forwards them (AMI-55)
+export const api = makeApi(apiBase(PUBLIC_API_URL, pageProtocol()), accessToken);

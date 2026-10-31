@@ -12,6 +12,7 @@
 	import { DEFAULT_META, type SessionMeta } from '../sessions';
 	import { session } from '../auth';
 	import {
+		connectFailed,
 		displayLine,
 		fmtElapsed,
 		initialRoom,
@@ -237,6 +238,7 @@
 		};
 		// asked for now, used when the socket opens: the peer is built with the backend's list
 		const ice = svc.iceServers(log);
+		let opened = false;
 		try {
 			const token = await svc.accessToken();
 			const url = svc.wsUrl();
@@ -247,6 +249,7 @@
 				token,
 				handlers: {
 					onOpen: () => {
+						opened = true;
 						log('[ws] open ' + url);
 						void ice
 							.then((servers) => rtc.offer((s) => sock?.send(s), remote ?? null, servers))
@@ -256,7 +259,7 @@
 					onEvent: handle,
 					onUnknown: (raw) => log('[event] ' + JSON.stringify(raw)),
 					onClose: (code) => {
-						room = socketClosed(room, code);
+						room = opened ? socketClosed(room, code) : connectFailed(room, code);
 						teardownCall();
 					},
 					onError: () => log('[ws] error')
@@ -442,6 +445,18 @@
 				<a class="cta" href={resolve('/profile/complete')} data-testid="set-name-link"
 					>Add your name</a
 				>
+			</section>
+		{:else if room.phase === 'ended' && room.closeReason === 'unreachable'}
+			<section class="message" data-testid="unreachable-screen">
+				<h2>Couldn’t connect to the interview server</h2>
+				<p>
+					Check your internet connection and try again. The interview didn’t start, so nothing was
+					recorded.
+				</p>
+				<div class="message-actions">
+					<button type="button" class="cta" onclick={() => location.reload()}>Try again</button>
+					<a class="back" href={resolve('/interviews')}>Back to interviews</a>
+				</div>
 			</section>
 		{:else if room.phase === 'ended' && room.status === 'CANCELLED'}
 			<section class="message" data-testid="cancelled-screen">
@@ -801,6 +816,22 @@
 	.message p {
 		font-size: 16px;
 		line-height: 1.55;
+		color: #a3a6ad;
+	}
+	.message-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 16px;
+		margin-top: 6px;
+	}
+	.message-actions .cta {
+		margin-top: 0;
+		border: 0;
+		cursor: pointer;
+	}
+	.back {
+		font-size: 14px;
 		color: #a3a6ad;
 	}
 	.cta {

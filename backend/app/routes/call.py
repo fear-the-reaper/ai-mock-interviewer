@@ -153,7 +153,10 @@ async def call_socket(
         clock=InactivityClock(settings.INACTIVITY_WARN_S, settings.INACTIVITY_CANCEL_S),
     )
     call.persona = str((session.get("interview_snapshot") or {}).get("interviewer_persona") or "")
-    log.info("session=%s authenticated user=%s", call.interview_id, call.user_id)
+    # The client's address as uvicorn resolved it: X-Forwarded-For is trusted only from Caddy on
+    # 127.0.0.1 (deploy/Dockerfile), so this is the browser's side, not Caddy's.
+    peer = ws.client.host if ws.client else "-"
+    log.info("session=%s authenticated user=%s client=%s", call.interview_id, call.user_id, peer)
     try:
         snapshot = session["interview_snapshot"]
         previous, earlier = await _history(

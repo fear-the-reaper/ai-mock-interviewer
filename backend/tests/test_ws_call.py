@@ -3,6 +3,7 @@ then the shared session with DbHooks, the Brain built from the session's intervi
 
 import asyncio
 import json
+import logging
 import time
 from collections.abc import Iterator
 from typing import Any
@@ -124,6 +125,30 @@ def test_authenticated_session_runs_and_persists_status(
         assert msgs[-1]["status"] == "ABORTED"
     row = asyncio.run(db.get_session(interview_id))
     assert row is not None and row["status"] == "ABORTED" and row["ended_at"]
+
+
+def test_ping_is_accepted_silently_and_the_client_address_is_logged(
+    client: TestClient, interview_id: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """AMI-55: the 25 s keep-alive gets no reply and no INFO/WARNING line."""
+    caplog.set_level(logging.DEBUG, logger="app.ws")
+    with client.websocket_connect("/ws/call") as ws:
+        ws.send_text(json.dumps({"event": "auth", "interview_id": interview_id, "token": token()}))
+        assert json.loads(ws.receive_text())["event"] == "progress"
+        for _ in range(3):
+            ws.send_text(json.dumps({"event": "ping"}))
+        ws.send_text(json.dumps({"event": "end"}))
+        events = []
+        while (m := json.loads(ws.receive_text()))["event"] != "ended":
+            events.append(m["event"])
+    assert "pong" not in events and all(e != "ping" for e in events)
+    pings = [r for r in caplog.records if "← ping" in r.getMessage()]
+    assert len(pings) == 3 and all(r.levelno == logging.DEBUG for r in pings)
+    assert not any("unknown client event" in r.getMessage() for r in caplog.records)
+    # TestClient connects as "testclient"; behind Caddy this is the X-Forwarded-For address.
+    assert any(
+        "authenticated user=user-1 client=testclient" in r.getMessage() for r in caplog.records
+    )
 
 
 @pytest.mark.parametrize("key", ["session_id", "interview_id"])

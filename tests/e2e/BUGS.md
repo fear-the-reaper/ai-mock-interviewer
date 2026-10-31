@@ -357,3 +357,39 @@ Manager assigns the fix. Nothing ships with an open high.
   - `room.test.ts` checks all 8 residency personas, with their text read from `docs/content/residency-starters.md`, for the name, the initial and the first sentence. It also checks Maya, Prof, Ms, a title with no name, and the fallback.
   - `MeetingRoom.test.ts` checks the Before you start lines, the label, the avatar "H", "is joining" and the listening hint with "Dr. Helen Okafor".
   - At 360 px, the longest names ("Dr. Sarah Lindqvist", "Dr. James Whitfield") fit on the name line with the voice bars.
+
+## 19. The backend image can't read its code when the VM clone was made under a restrictive umask — **fixed 2026-10-31** (Backend; the owner's next rebuild confirms it)
+
+- **Found by:** Manager during the first deploy (2026-10-30). The repo was cloned on the VM in a shell with `umask 077`, so every file was mode 600. The image's `COPY` kept those modes, and the container's non-root user hit `PermissionError: [Errno 13] Permission denied: '/app/app/__init__.py'` in a restart loop.
+- **Workaround applied:** `chmod -R u=rwX,go=rX ~/ai-mock-interview` on the VM, with `deploy/.env.production` and `deploy/.env` kept at 600, then a rebuild. It is healthy now.
+- **Fix direction:** make the image independent of host file modes. Use `COPY --chmod=a+rX` (or `--chown` to the app user) for the code. Add a `deploy/README.md` note that the clone must be readable, and a build-time check that fails fast when it isn't.
+- **Fix:**
+  - `deploy/Dockerfile` runs `chmod -R u=rwX,go=rX /app/app` right after `COPY app ./app`, so the code is root-owned and world-readable whatever the clone's modes. It works on any builder; symbolic `COPY --chmod` needs a newer Dockerfile frontend.
+  - Then, as the app user, `RUN ENV=development python -c "import app.main"` fails the build, not the container, if the tree can't be read or imported.
+  - `deploy/README.md` notes that a strict-umask clone builds fine and that `deploy/.env*` stay at 600.
+  - `tests/test_deploy.py` pins the order of the COPY, chmod, USER and import steps.
+
+## 20. Real browsers can't open the WebSocket to the DuckDNS backend — **open** (Frontend + Backend, AMI-55)
+
+- **Found by:** owner, 2026-10-31, on the deployed site (https://ai-mock-interview-3he.pages.dev), in Windows Firefox 159, Windows Chrome and a phone on a mobile network (172.99.190.209).
+- **What fails:**
+  - **The API works on every device:** sign-in, `GET /api/*` and `POST /api/sessions` all return 200 or 201, and the opening is generated.
+  - **The WebSocket fails on every device:** `wss://ami-backend.duckdns.org/ws/call` fails at once (Firefox console test: `ERROR`, then `CLOSE 1006`) or never leaves the device (phone stuck on "Maya joining…"). In most attempts **nothing reaches Caddy or the backend**.
+- **What works:** from the same PC and public IP (154.57.218.220), headless Chrome and Firefox in WSL and Windows PowerShell's `ClientWebSocket` all open it. One full real interview ran: offer and answer, WebRTC audio both ways, Maya spoke.
+- **Ruled out:**
+  - the server, CORS, TLS and Caddy's HTTP/1.1 upgrade (101 with curl);
+  - IPv6 (no AAAA record);
+  - Windows proxy and hosts file;
+  - antivirus (only Defender; PowerShell works);
+  - JWT lifetime (3600 s, ES256, and the backend accepts a fresh token).
+- **Also done:** HTTP/3 advertising was turned off in Caddy on the VM (`servers { protocols h1 h2 }`, so no `Alt-Svc`), because UDP 443 is closed in the GCP firewall. The owner still has to confirm whether this helped.
+- **Fix (AMI-55):** browsers only talk to the Pages origin. Cloudflare forwards `/api/*` and the `/ws/call` WebSocket to the VM server-to-server, with a client keep-alive for Cloudflare's 100 s idle WebSocket timeout. WebRTC media stays direct to the VM.
+- **Frontend fix (AMI-55, 2026-10-31, waiting for deploy):**
+  - The browser now talks only to the Pages origin, with `/api` relative and the socket at `wss://<page host>/ws/call`. `src/hooks.server.ts` forwards both to `BACKEND_ORIGIN`.
+  - The room sends a ping every 25 s.
+  - A socket that never opens shows "Couldn't connect to the interview server" instead of hanging.
+  - Verified locally through `wrangler pages dev --binding BACKEND_ORIGIN=http://127.0.0.1:8000` against the local backend:
+    - `/api` 401s come through with their bodies;
+    - Node's built-in WebSocket client and Chromium both open `/ws/call` through the proxy, and the backend's close 4401 comes back through it;
+    - with the backend stopped, the room shows the connect error with close 1006.
+  - Still to do: setting `BACKEND_ORIGIN` on Pages and a real-browser check after deploy.

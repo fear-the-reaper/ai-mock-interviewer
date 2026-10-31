@@ -42,7 +42,7 @@ function fakes(persona = 'Maya, a warm manager.') {
 		createSocket: (opts) => {
 			const s: FakeSocket = { opts, sent: [] };
 			sockets.push(s);
-			queueMicrotask(() => opts.handlers.onOpen());
+			if (autoOpen) queueMicrotask(() => opts.handlers.onOpen());
 			return {
 				send: () => true,
 				end: () => (s.sent.push('end'), true),
@@ -77,6 +77,8 @@ function fakes(persona = 'Maya, a warm manager.') {
 }
 
 let f: ReturnType<typeof fakes>;
+/** False: the fake socket never opens (AMI-55, an unreachable server). */
+let autoOpen = true;
 const emit = (e: ServerEvent) => f.sockets[0].opts.handlers.onEvent(e);
 
 async function joined(debug = false) {
@@ -103,6 +105,7 @@ const settle = () => new Promise((r) => setTimeout(r, SWAP));
 
 describe('MeetingRoom', () => {
 	beforeEach(() => {
+		autoOpen = true;
 		f = fakes();
 		h.goto.mockReset();
 	});
@@ -226,6 +229,28 @@ describe('MeetingRoom', () => {
 				'Dr. Helen Okafor replies when you stop speaking.'
 			)
 		);
+	});
+
+	test('AMI-55: a socket that closes before opening says so, with the close code in the log', async () => {
+		autoOpen = false;
+		render(MeetingRoom, {
+			sessionId: 's-1',
+			debug: true,
+			reportPath: '/sessions/s-1/report',
+			services: f.services
+		});
+		const start = await screen.findByTestId('start-button');
+		await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false));
+		await fireEvent.click(start);
+		await waitFor(() => expect(f.sockets).toHaveLength(1));
+		f.sockets[0].opts.handlers.onClose(1006, '');
+		const screenEl = await screen.findByTestId('unreachable-screen');
+		expect(screenEl.textContent).toContain('Couldn’t connect to the interview server');
+		expect(screen.queryByText(/is joining…/)).toBeNull();
+		expect(screen.getByTestId('log').textContent).toContain(
+			'[ws] could not connect to the interview server (close 1006)'
+		);
+		expect(f.offers).toEqual([]); // no peer was ever offered
 	});
 
 	test('AMI-54: the peer gets the backend’s ICE servers, and the debug log says which', async () => {

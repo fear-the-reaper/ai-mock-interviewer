@@ -2,10 +2,10 @@
 // room component with fakes (no socket, no Live, no microphone).
 import { PUBLIC_API_URL, PUBLIC_WS_URL } from '$app/env/public';
 import { api } from '../api';
-import { isLoopback, pageProtocol, secureEndpoint } from '../endpoints';
+import { callSocketUrl, isLoopback } from '../endpoints';
 import { loadIceServers } from '../ice';
 import { accessToken } from '../supabase';
-import { CallSocket, socketUrl, type CallSocketOptions } from '../ws';
+import { CallSocket, type CallSocketOptions } from '../ws';
 import { RtcSession } from '../rtc';
 import { LocalCamera, listInputs, type DeviceLists } from '../media';
 import { loadSessionMeta, type SessionMeta } from '../sessions';
@@ -45,7 +45,7 @@ export const realServices = (): RoomServices => ({
 	listInputs: () => listInputs(),
 	loadMeta: (id) => loadSessionMeta(id),
 	accessToken: () => accessToken(),
-	wsUrl: () => socketUrl(secureEndpoint(PUBLIC_WS_URL, pageProtocol())),
+	wsUrl: () => callSocketUrl(PUBLIC_WS_URL, typeof location === 'undefined' ? undefined : location),
 	iceServers: (log) =>
 		loadIceServers(() => api.get('/rtc/config'), { local: isLoopback(PUBLIC_API_URL), log })
 });

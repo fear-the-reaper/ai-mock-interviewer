@@ -66,6 +66,8 @@ Tracking is local (no Jira/Confluence). Ticket keys are `AMI-NN`; each ticket is
 | [AMI-47](tickets/AMI-47.md) | Done | 2026-10-28 | forgot password: "Forgot password?" on sign-in, `/forgot-password` (neutral confirmation, cooldown, rate-limit message), `/reset-password` (recovery session, new password, expired-link state) **Done 2026-10-28**: "Forgot password?" on sign-in (carries the typed email); `/forgot-password` (neutral confirmation, 60 s Resend, rate-limit message, no raw errors); `/reset-password` (implicit, PKCE and token-hash links, link removed from the address bar, show/hide, 8-character rule, expired state with a new link, then `/interviews`); profile gate exempt; README owner setup (Redirect URLs); unit tests with a mocked client and a 390 px layout test with mocked endpoints, no emails sent |
 | [AMI-53](tickets/AMI-53.md) | Done (owner deploys) | 2026-10-29 | deploy: backend on a free GCP e2-micro (CORS/ICE from env, /api/rtc/config, Docker + Caddy + DuckDNS, owner commands). **Done 2026-10-29 (branch `deploy`, not committed)**: `CORS_ORIGINS` and `ICE_SERVERS` from env (`app/netconfig.py`; Google STUN by default in production, none locally); aiortc built from them and every interview logs its candidate types (WARNING without srflx); `GET /api/rtc/config` pinned in Shared Contracts; `ENV=production` refuses `DEV_ROOM=1`/`LM_FAKE=1`, logs origins and ICE hosts without credentials, serves no `/docs`; `deploy/` Dockerfile (uv, wheels only, non-root, health check), compose (backend + Caddy, host network, log/Caddy volumes), Caddyfile, env examples and the owner's README (VM, service account, firewall incl. UDP 32768-60999, swap, Docker, DuckDNS cron, logs, update/rollback); `python -m app.ice_probe` for the owner's NAT check; tests incl. a local fake-NAT STUN server proving the srflx candidate |
 | [AMI-54](tickets/AMI-54.md) | Done | 2026-10-29 | deploy: frontend on Cloudflare Pages (adapter-cloudflare, ICE from backend, invite-only sign-up UX, Pages + Supabase settings). **Done 2026-10-29 (branch `deploy`, not committed)**: adapter-cloudflare 8.0.1 + wrangler devDependency, `npm run build` → `.svelte-kit/cloudflare`, served locally by `wrangler pages dev` with no compatibility flags; ICE from `GET /api/rtc/config` with a logged fallback (none locally, Google STUN otherwise); Pages builds refuse non-https/wss endpoints and https pages upgrade them; "Sign-up is by invitation for now."; invite links → Set your password (token hash, implicit, and links landing on the Site URL); README "Deploy to Cloudflare Pages" with the exact Pages and Supabase settings |
+| [AMI-55](tickets/AMI-55.md) | In Progress | | same-origin edge proxy: /api and /ws/call through the Pages domain (BUGS #20), keep-alive ping, clear connect error. **Frontend done 2026-10-31**: `hooks.server.ts` edge proxy for `/api` and `/ws/call` to `BACKEND_ORIGIN` (WebSocket upgrades as is), same-origin endpoints by default, 25 s ping, "Couldn't connect to the interview server" with the close code logged, README Pages env; verified through `wrangler pages dev` against a local backend, a real WebSocket included |
+| [AMI-56](tickets/AMI-56.md) | To Do | | verbose client logs (page, auth, api, ws, rtc, media, room) shipped over HTTPS and saved beside each interview log; verbose server [http]/[ws]/[rtc] logs; VM log pull script |
 | [AMI-27](tickets/AMI-27.md) | Done | 2026-10-23 | decisions commit on SpeechStarted; split answers re-judged whole; verified on real Live (dev-c5fe1163) |
 | [AMI-25](tickets/AMI-25.md) | Done | 2026-10-23 | transcript-first Check/Flow + speculative Flow; CHECK_INPUT/FLOW_INPUT/SPECULATIVE_FLOW settings; verified on real Live |
 
@@ -308,6 +310,8 @@ JSON frames are text. **Audio transport (AMI-23, owner decision 2026-10-22): Web
 
 Server → client `{event: "timings", ...}` (the interview's timing summary, sent just before `ended`) and, dev room only, `{event: "log_file", path}`. Every interview writes `backend/logs/interviews/<stamp>_<id>.log` (DEBUG), `.summary.json` and `.report.json`.
 
+**Keep-alive (AMI-55, pinned 2026-10-31):** the client sends `{event: "ping"}` on `/ws/call` every 25 s. The server accepts it silently: no reply, logged at DEBUG only, and it changes no state. Through the Pages origin, Cloudflare closes a WebSocket idle for 100 s; during a long feedback stage nothing else may cross the socket.
+
 **Ending semantics:** the user's End button and a dropped socket end the interview as `ABORTED`; inactivity ends it as `CANCELLED`. Both save every grade that lands (≤ `GRADE_TIMEOUT_S`), run no final analysis, and write no report row. Only `COMPLETE` has a report; the room shows the ended/cancellation screen otherwise, listing per-question rows from `GET /api/interviews/{id}/questions`.
 
 ### REST (`backend/app/routes/api.py`, prefix `/api`)
@@ -450,6 +454,80 @@ The `detail` lines are built in code:
 - `CORS_ORIGINS` is a comma-separated list of origins. The default is `http://localhost:5173,http://127.0.0.1:5173`; production requires https.
 - `ENV=production` refuses `DEV_ROOM=1` and `LM_FAKE=1` at startup and serves no `/docs`.
 - The VM setup is in `deploy/README.md`: Docker, Caddy, DuckDNS, and UDP 32768-60999 for WebRTC.
+
+### `POST /api/client-logs` (AMI-56, pinned 2026-10-31)
+
+The browser's verbose log, sent over HTTPS (never over the WebSocket, because the failures that matter happen before it opens). It works directly against the backend and through the Pages proxy (`/api/*`). CORS allows the `CORS_ORIGINS` as for every route.
+
+**Auth is optional, and the call never answers 401.**
+- The token comes from `Authorization: Bearer <JWT>`, or from the body's `token` field. `navigator.sendBeacon` can't set headers, so the body field is for it.
+- With no token, or one that fails verification, the call is **anonymous**. A bad token's reason goes to the server log; the token itself never does.
+
+**Request.** `Content-Type: application/json`, or `text/plain` (what `sendBeacon` sends for a string). Body:
+
+```jsonc
+{
+  "page_id": "k3J9xQ2a",            // required: 1-64 of [A-Za-z0-9_-], random per page load
+  "session_id": "<uuid>",            // optional: the interview session this page belongs to
+  "route": "/sessions/<id>/room",    // required: the page's path, no query string (max 200 characters)
+  "token": "<JWT>",                  // optional: only when the Authorization header can't be sent
+  "lines": [                         // 1-500 lines (anonymous: 1-100)
+    {"t": "2026-10-31T10:00:00.123Z", "ms": 1234, "area": "ws", "level": "info", "msg": "open 182ms"}
+  ]
+}
+```
+
+The line fields:
+- `t`: ISO time, at most 40 characters.
+- `ms`: optional, milliseconds since page load.
+- `area`: 1-16 of `[a-z0-9_-]`; anything else is stored as `page`.
+- `level`: `debug`, `info`, `warn` or `error`; anything else is stored as `info`.
+- `msg`: text, capped at 2,000 characters.
+
+**Answers.**
+
+| Status | When |
+|---|---|
+| `204` | stored (empty body) |
+| `413` | the body is over 128 KB (anonymous: 32 KB), or there are too many lines |
+| `422` | `{detail}` on a malformed body |
+| `429` | over the rate limit: 30 requests a minute per user, 10 a minute per client IP for anonymous callers, with `Retry-After` |
+
+A `session_id` that isn't the caller's is not an error: those lines go to the daily file.
+
+**Storage, under `LOG_DIR`.**
+- **The caller's own session:** `interviews/<stem>.client.log`, beside that interview's `<stem>.log` and `<stem>.summary.json`. Whichever file is created first fixes the stem, `<YYYY-MM-DDTHH-MM-SS>_<session_id>`, and the other reuses it.
+- **Anything else** (anonymous callers, no `session_id`, someone else's session): `client/<YYYY-MM-DD>_<user id|anon>.log`, by UTC date.
+- **Format:** each request writes a header line, then one line per entry:
+  ```
+  --- page=<page_id> route=<route> user=<id|anon> ip=<ip> ua=<user agent> lines=<n>
+  <t> +<ms>ms <LEVEL> [<area>] <msg>
+  ```
+- **Size:** a file stops at 5 MB, with one `--- capped at 5 MB` marker; later lines are dropped and the server logs a warning.
+
+**Sanitising, on the server, before writing.**
+- Control characters are stripped. A newline inside `msg` becomes a `    | ` continuation line, so a message can't forge a header.
+- `Bearer …`, JWT-shaped strings, `sb_secret_…` and the values of `token=`, `access_token=`, `refresh_token=`, `password=` and `"token":` are replaced with `[redacted]`.
+- The client should never send these in the first place; this is the second line of defence.
+- Each request gets one `[clog]` line in the server log: user, page, lines stored, and the file name.
+
+**Related server logs (AMI-56).**
+- **`[http]`:** one line per request with method, path (no query values), status, ms, user id once known and client IP. Errors add the `detail`, for example the 401 reason. Headers and tokens are never logged.
+- **`[ws]` and `[rtc]`:** carry connect, auth, close and ICE/DTLS detail. The per-interview `summary.json` gains `client` (see `app/call.py` `ConnInfo.summary`):
+
+```jsonc
+"client": {
+  "user_agent": "…", "origin": "https://…pages.dev",
+  "log_file": "<stem>.client.log", "log_file_present": true,
+  "ws": {"accept_ms": 3, "auth_ms": 41, "pings": 12},
+  "rtc": {"offer_ms": 380,            // WebSocket connect → offer received
+          "answer_ms": 95,             // offer → answer sent (includes ICE gathering)
+          "ice_connected_ms": 640, "connected_ms": 700,                // offer → ICE connected / peer connected
+          "first_audio_in_ms": 720, "first_audio_out_ms": 1650,        // offer → first frame each way
+          "selected_pair": "host/udp → srflx/udp",
+          "local_candidates": {"host": 2, "srflx": 1}, "remote_candidates": {"srflx": 1, "host": 2}}
+}
+```
 
 ### Frontend env
 

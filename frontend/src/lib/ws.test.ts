@@ -1,5 +1,13 @@
-import { describe, test, expect, vi } from 'vitest';
-import { CallSocket, parseServerEvent, socketUrl, type ServerEvent } from './ws';
+import { describe, test, expect, vi, afterEach } from 'vitest';
+import {
+	CallSocket,
+	CLOSE_CONNECT_TIMEOUT,
+	CONNECT_TIMEOUT_MS,
+	KEEPALIVE_MS,
+	parseServerEvent,
+	socketUrl,
+	type ServerEvent
+} from './ws';
 
 class FakeSocket {
 	readyState = 0;
@@ -13,7 +21,7 @@ class FakeSocket {
 	send(data: string) {
 		this.sent.push(data);
 	}
-	close(code: number, reason: string) {
+	close(code = 1005, reason = '') {
 		this.readyState = 3;
 		this.closed = [code, reason];
 	}
@@ -169,5 +177,56 @@ describe('no done_answering', () => {
 		expect('doneAnswering' in sock).toBe(false);
 		expect(sock.end()).toBe(true);
 		expect(fake.sent.map((f) => JSON.parse(f))).toEqual([{ event: 'end' }]);
+	});
+});
+
+describe('CallSocket keep-alive and connect timeout (AMI-55)', () => {
+	afterEach(() => vi.useRealTimers());
+	const pings = (fake: FakeSocket) => fake.sent.filter((f) => f === '{"event":"ping"}').length;
+
+	test('a ping every 25 s while open, and none after close', () => {
+		vi.useFakeTimers();
+		const { sock, fake } = make('tok');
+		fake.open();
+		vi.advanceTimersByTime(KEEPALIVE_MS - 1);
+		expect(pings(fake)).toBe(0);
+		vi.advanceTimersByTime(1);
+		expect(pings(fake)).toBe(1);
+		vi.advanceTimersByTime(KEEPALIVE_MS * 3);
+		expect(pings(fake)).toBe(4); // well inside Cloudflare's ~100 s idle limit
+		sock.close();
+		vi.advanceTimersByTime(KEEPALIVE_MS * 4);
+		expect(pings(fake)).toBe(4);
+	});
+
+	test('the keep-alive stops when the server closes the socket', () => {
+		vi.useFakeTimers();
+		const { fake, onClose } = make('tok');
+		fake.open();
+		fake.drop(1006);
+		vi.advanceTimersByTime(KEEPALIVE_MS * 2);
+		expect(pings(fake)).toBe(0);
+		expect(onClose).toHaveBeenCalledWith(1006, '');
+	});
+
+	test('a socket stuck connecting gives up once, after 15 s', () => {
+		vi.useFakeTimers();
+		const { fake, onClose, onOpen } = make('tok');
+		vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - 1);
+		expect(onClose).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1);
+		expect(fake.closed).not.toBeNull();
+		expect(onClose).toHaveBeenCalledWith(CLOSE_CONNECT_TIMEOUT, 'connect timeout');
+		fake.drop(1006); // the browser's own close event arrives later
+		expect(onClose).toHaveBeenCalledTimes(1);
+		expect(onOpen).not.toHaveBeenCalled();
+	});
+
+	test('an open socket is never timed out', () => {
+		vi.useFakeTimers();
+		const { fake, onClose } = make('tok');
+		fake.open();
+		vi.advanceTimersByTime(CONNECT_TIMEOUT_MS * 3);
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });

@@ -366,3 +366,54 @@ async def test_ice_probe_reports_the_server_reflexive_candidate(
     out = capsys.readouterr().out
     assert f"ice servers: stun:{addresses[0]}:{port}" in out
     assert f"srflx  udp {PUBLIC_IP}:" in out and out.rstrip().endswith("reach this VM")
+
+
+# ---- the image and Caddy (AMI-55, BUGS #19) ----------------------------------------------------
+
+DEPLOY = BACKEND.parent / "deploy"
+
+
+def test_uvicorn_trusts_x_forwarded_for_from_caddy_on_localhost_only() -> None:
+    cmd = (DEPLOY / "Dockerfile").read_text().split("\nCMD [", 1)[1]
+    assert '"--proxy-headers", "--forwarded-allow-ips", "127.0.0.1"' in cmd
+    assert '"--host", "127.0.0.1"' in cmd
+
+
+async def test_proxy_headers_take_the_client_from_caddy_but_not_from_anyone_else() -> None:
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    seen: list[Any] = []
+
+    async def inner(scope: Any, receive: Any, send: Any) -> None:
+        seen.append(scope["client"])
+
+    mw = ProxyHeadersMiddleware(inner, trusted_hosts="127.0.0.1")  # the CMD's setting
+    for kind in ("http", "websocket"):
+        for peer in ("127.0.0.1", "198.51.100.4"):
+            scope = {
+                "type": kind,
+                "scheme": "http" if kind == "http" else "ws",
+                "client": (peer, 40000),
+                "headers": [(b"x-forwarded-for", b"203.0.113.9")],
+            }
+            await mw(scope, None, None)  # type: ignore[arg-type]
+    hosts = [c[0] for c in seen]
+    assert hosts == ["203.0.113.9", "198.51.100.4", "203.0.113.9", "198.51.100.4"]
+
+
+def test_image_sets_its_own_code_modes_and_checks_the_import_as_the_app_user() -> None:
+    """BUGS #19: a clone made under umask 077 left the code unreadable to the app user."""
+    text = (DEPLOY / "Dockerfile").read_text()
+    final = text.split("\nFROM python:3.12-slim\n", 1)[1]
+    copy = final.index("COPY app ./app")
+    chmod = final.index("RUN chmod -R u=rwX,go=rX /app/app")
+    user = final.index("USER app")
+    check = final.index('RUN ENV=development python -c "import app.main"')
+    assert copy < chmod < user < check < final.index("CMD [")
+
+
+def test_caddy_does_not_advertise_http3() -> None:
+    text = (DEPLOY / "Caddyfile").read_text()
+    code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+    assert "{\n\tservers {\n\t\tprotocols h1 h2\n\t}\n}\n\n{$DOMAIN} {" in code
+    assert "reverse_proxy localhost:8000" in code

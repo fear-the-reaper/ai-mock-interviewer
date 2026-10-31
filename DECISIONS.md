@@ -326,3 +326,38 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
   - The VM uses scope `cloud-platform` and the default ephemeral external IP, with no static-IP reservation. The DuckDNS cron (every 5 minutes and at boot) follows any change.
   - The DuckDNS token sits in a 600 file and reaches curl through stdin, never argv or shell history.
 - AMI-53 git: `.gitignore` now ignores `.env.*` except the two examples, and `scripts/check_secrets.sh` skips and refuses a tracked `.env.production`. The VM's secrets live only in `deploy/.env.production`.
+- 2026-10-30 (deploy, Manager with the owner's approval): the frontend is the Cloudflare Pages project `ai-mock-interview`, live at https://ai-mock-interview-3he.pages.dev (Cloudflare added the -3he suffix), built from GitHub `fear-the-reaper/ai-mock-interviewer` branch `main` with previews off. The backend is VM `ami-backend` (e2-micro, us-central1-a, IP 34.122.13.85), with DuckDNS `ami-backend.duckdns.org` refreshed every 5 minutes from the VM and `docker compose` in `~/ai-mock-interview/deploy`. CORS_ORIGINS is the -3he address. Supabase Site URL and redirect URLs point at it, and sign-up is off. Brevo SMTP is still pending.
+- AMI-55 backend (2026-10-31): `{event:"ping"}` on `/ws/call` is accepted silently: DEBUG only, before the per-event INFO line, so the 25 s keep-alive doesn't flood the log. The `authenticated` line now carries `client=<ip>` as uvicorn resolved it, trusting `X-Forwarded-For` from 127.0.0.1 (Caddy) only; this was already in the Dockerfile CMD and is also uvicorn's default.
+- BUGS #19 (2026-10-31): the image sets its code's modes itself with `RUN chmod -R u=rwX,go=rX /app/app` after the COPY, which works with any builder. I didn't use symbolic `COPY --chmod`, because older Dockerfile frontends accept octal modes only. A build step then imports `app.main` as the app user, so an unreadable or broken tree fails the build instead of restart-looping the container.
+- AMI-55 Caddy: the repo's `deploy/Caddyfile` matches the VM. A global `servers { protocols h1 h2 }` stops advertising HTTP/3 (`Alt-Svc`), because UDP 443 is closed in the GCP firewall.
+- 2026-10-31 (owner): verbose logging on both sides (AMI-56). The browser keeps a client log and ships it to `POST /api/client-logs` over HTTPS, not the WebSocket, because the failures that matter happen before the socket opens. It is stored as `<interview log stem>.client.log` beside the interview log, or in a daily file without a session. No tokens, passwords, emails, transcripts or full SDP are logged. (Manager)
+- AMI-55 edge proxy (2026-10-31, BUGS.md #20):
+  - `src/hooks.server.ts` forwards `/api`, `/api/*` and `/ws/call` to the runtime env `BACKEND_ORIGIN` before SvelteKit routing, with `fetch(new Request(upstream, request))`.
+  - Method, body, query and every header go through. A WebSocket's 101 with `webSocket` comes back untouched; SvelteKit returns `handle`'s response as is.
+  - `X-Forwarded-For` comes from `CF-Connecting-IP`, and `Host` is left to the upstream URL.
+  - Without `BACKEND_ORIGIN`, these paths answer 503 (`[edge]` logged once). An unreachable backend is a 502, logged with the method and path only.
+- AMI-55 endpoints: an empty `PUBLIC_API_URL` or `PUBLIC_WS_URL` (the deployed default) means same origin: `/api` relative, and `ws(s)://<page host>/ws/call` from `location`. Local dev keeps its localhost values in `.env`. The AMI-54 Pages guard now accepts empty, and still requires a value that is set to be public https or wss.
+- AMI-55 socket:
+  - `CallSocket` sends `{"event":"ping"}` every 25 s while open (Cloudflare's ~100 s idle limit); the first ping goes 25 s after auth.
+  - A socket still connecting after 15 s is given up (close 4408).
+  - A socket that closes before opening ends the room with "Couldn't connect to the interview server", with Try again (a reload back to Before you start). The debug log keeps the close code.
+- AMI-55 local check: with `wrangler pages dev` and `BACKEND_ORIGIN` pointing at a local backend (LM_FAKE, no Gemini):
+  - `/api` and a real WebSocket went through the proxy, with the backend's 401 and 4401 relayed unchanged;
+  - the browser's API calls and call socket stayed on the page's origin;
+  - with the backend stopped, the room showed the new error instead of hanging.
+- AMI-55 edge proxy (2026-10-31, BUGS #20):
+  - `src/hooks.server.ts` forwards `/api`, `/api/*` and `/ws/call` to `BACKEND_ORIGIN` before routing. The logic is in `src/lib/server/proxy.ts`. Every other path, including `/apiary` and `/ws/dev`, is the app.
+  - `fetch(new Request(upstream, request))` carries the method, body, query and every header. `X-Forwarded-For` is set from `CF-Connecting-IP`, and `Host` is dropped so the upstream URL decides it.
+  - The response comes back as it is. SvelteKit returns a `handle` response that never called `resolve` without rewriting it, and the adapter's worker returns `server.respond()` as it is, so a 101 with `webSocket` passes through.
+  - Logs carry the method and path only.
+- AMI-55 `BACKEND_ORIGIN`: a private runtime variable in env.ts (optional; a trailing `/` is trimmed). Without it, `/api` and `/ws/call` answer 503 with `{"detail": …}` instead of the app's 404, and the worker logs the cause once. If the backend can't be reached, the answer is 502.
+- AMI-55 endpoints:
+  - `PUBLIC_API_URL` and `PUBLIC_WS_URL` default to empty, which means same origin: the API base is `''`, so calls go to `/api/...`, and the socket is `wss://<page host>/ws/call` (`ws://` on an http page).
+  - Local development keeps the localhost addresses in `frontend/.env`.
+  - The AMI-54 Pages build check now accepts empty values. A value that is set must still be a public https/wss address.
+- AMI-55 keep-alive: `CallSocket` sends `{"event":"ping"}` every 25 s from open until close. Auth is still the first frame. Cloudflare closes idle WebSockets after about 100 s.
+- AMI-55 connecting:
+  - A socket that closes before opening, or hasn't opened after 15 s, ends the room on "Couldn't connect to the interview server".
+  - The screen offers Try again, which reloads back to Before you start, and Back to interviews.
+  - The log keeps the close code. A timeout is logged as close 4408.
+  - `onClose` fires once, even when the browser's own close event arrives after the timeout.

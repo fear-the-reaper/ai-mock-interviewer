@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vitest';
-import { isLoopback, pagesEndpointProblem, secureEndpoint } from './endpoints';
+import {
+	apiBase,
+	callSocketUrl,
+	isLoopback,
+	pagesEndpointProblem,
+	secureEndpoint
+} from './endpoints';
 
 describe('endpoints (AMI-54)', () => {
 	test('loopback means the backend is on this machine', () => {
@@ -29,7 +35,9 @@ describe('endpoints (AMI-54)', () => {
 		expect(
 			pagesEndpointProblem('PUBLIC_WS_URL', 'wss://ami.duckdns.org/ws/call', 'wss:')
 		).toBeNull();
-		expect(pagesEndpointProblem('PUBLIC_API_URL', undefined, 'https:')).toMatch(/must be set/);
+		// empty is same origin (AMI-55): /api and /ws/call through the edge proxy
+		expect(pagesEndpointProblem('PUBLIC_API_URL', undefined, 'https:')).toBeNull();
+		expect(pagesEndpointProblem('PUBLIC_WS_URL', ' ', 'wss:')).toBeNull();
 		expect(pagesEndpointProblem('PUBLIC_API_URL', 'ami.duckdns.org', 'https:')).toMatch(/full URL/);
 		expect(pagesEndpointProblem('PUBLIC_API_URL', 'http://ami.duckdns.org', 'https:')).toMatch(
 			/must start with https:\/\//
@@ -40,5 +48,29 @@ describe('endpoints (AMI-54)', () => {
 		expect(pagesEndpointProblem('PUBLIC_API_URL', 'https://localhost:8000', 'https:')).toMatch(
 			/localhost/
 		);
+	});
+});
+
+describe('same-origin endpoints (AMI-55)', () => {
+	const pages = { protocol: 'https:', host: 'ami.pages.dev' };
+
+	test('deployed (empty): /api on this origin, and wss://<this host>/ws/call', () => {
+		expect(apiBase('', 'https:')).toBe('');
+		expect(callSocketUrl('', pages)).toBe('wss://ami.pages.dev/ws/call');
+		expect(callSocketUrl('', { protocol: 'http:', host: 'localhost:8788' })).toBe(
+			'ws://localhost:8788/ws/call'
+		);
+	});
+
+	test('local dev keeps the addresses from .env', () => {
+		const local = { protocol: 'http:', host: 'localhost:5173' };
+		expect(apiBase('http://localhost:8000', 'http:')).toBe('http://localhost:8000');
+		expect(apiBase('http://localhost:8000/', 'http:')).toBe('http://localhost:8000');
+		expect(callSocketUrl('ws://localhost:8000/ws/call', local)).toBe('ws://localhost:8000/ws/call');
+	});
+
+	test('an address that is set is still never insecure on an https page', () => {
+		expect(apiBase('http://b.example', 'https:')).toBe('https://b.example');
+		expect(callSocketUrl('ws://b.example/ws/call', pages)).toBe('wss://b.example/ws/call');
 	});
 });

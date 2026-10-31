@@ -1,6 +1,15 @@
 # AMI-53: HTTPS for the DuckDNS name (Let's Encrypt, issued and renewed automatically over
 # port 80) in front of the backend on localhost:8000. reverse_proxy passes WebSocket upgrades
 # (/ws/call) through as they are. No access log: the backend logs every request itself.
+
+# UDP 443 is closed in the GCP firewall, so don't advertise HTTP/3 (no Alt-Svc header): browsers
+# that try QUIC first would otherwise wait on a port that never answers.
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
 {$DOMAIN} {
 	reverse_proxy localhost:8000 {
 		# An interview's WebSocket stays open for the whole call; on a config reload, keep open

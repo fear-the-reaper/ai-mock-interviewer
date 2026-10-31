@@ -111,6 +111,11 @@ async def _reader(
             log.warning("interview=%s bad JSON frame ignored", call.interview_id)
             continue
         kind = ev.get("event")
+        if kind == "ping":
+            # AMI-55: the client's keep-alive every 25 s (Cloudflare closes a WebSocket idle for
+            # 100 s). Nothing to do and no reply; debug only, so it doesn't flood the log.
+            log.debug("interview=%s ← ping", call.interview_id)
+            continue
         log.info("interview=%s ← %s", call.interview_id, kind)
         if kind == "offer":
             if "pc" in peer:

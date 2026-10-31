@@ -115,6 +115,13 @@ Tests never send real emails: the unit tests mock the Supabase client, and `test
 
 The frontend is served at `https://<project>.pages.dev` from Cloudflare Pages, built from GitHub on every push. The backend runs at `https://<name>.duckdns.org` (AMI-53, `deploy/README.md`). Agents never deploy; the owner sets this up once.
 
+**Same-origin edge proxy (AMI-55, BUGS.md #20):**
+
+- The browser only talks to the Pages origin. It calls `/api/*` and opens `wss://<project>.pages.dev/ws/call`.
+- The Pages worker (`src/hooks.server.ts`) forwards both to `BACKEND_ORIGIN`, server-to-server, WebSocket upgrades included.
+- Real browsers couldn't open the backend's own `wss://` address directly.
+- WebRTC media still goes straight to the VM over UDP.
+
 ### 1. Connect the repository
 
 In the Cloudflare dashboard, go to **Workers & Pages → Create → Pages → Connect to Git**, pick this GitHub repository, and set:
@@ -135,17 +142,26 @@ Notes:
 
 ### 2. Environment variables
 
-Under **Settings → Variables and Secrets**, add these to both **Production** and **Preview**. They are build-time values, inlined into the bundle, and all of them are public (`PUBLIC_*`). Never add a secret here: the frontend has none.
+Under **Settings → Variables and Secrets**, add these to both **Production** and **Preview**:
 
-| Variable                   | Value                                |
-| -------------------------- | ------------------------------------ |
-| `NODE_VERSION`             | `22`                                 |
-| `PUBLIC_SUPABASE_URL`      | `https://<project-ref>.supabase.co`  |
-| `PUBLIC_SUPABASE_ANON_KEY` | the project's anon (publishable) key |
-| `PUBLIC_API_URL`           | `https://<name>.duckdns.org`         |
-| `PUBLIC_WS_URL`            | `wss://<name>.duckdns.org/ws/call`   |
+- The `PUBLIC_*` values and `NODE_VERSION` are build-time values. The `PUBLIC_*` ones are inlined into the bundle and are public.
+- `BACKEND_ORIGIN` is read by the worker at runtime and never reaches the browser.
+- Never add a secret here: the frontend has none.
 
-A Pages build stops with the reason if `PUBLIC_API_URL` isn't a public `https://` address or `PUBLIC_WS_URL` isn't `wss://`. An https page can't call http or ws, because browsers block that as mixed content. Pages sets `CF_PAGES=1` during its builds, which turns this check on; local builds keep the localhost defaults.
+| Variable                   | Value                                                          |
+| -------------------------- | -------------------------------------------------------------- |
+| `NODE_VERSION`             | `22`                                                           |
+| `PUBLIC_SUPABASE_URL`      | `https://<project-ref>.supabase.co`                            |
+| `PUBLIC_SUPABASE_ANON_KEY` | the project's anon (publishable) key                           |
+| `BACKEND_ORIGIN`           | `https://<name>.duckdns.org`, with no path or trailing `/`     |
+| `PUBLIC_API_URL`           | empty, or delete it (same origin: `/api`)                      |
+| `PUBLIC_WS_URL`            | empty, or delete it (same origin: `wss://<page host>/ws/call`) |
+
+- **Without `BACKEND_ORIGIN`,** `/api` and `/ws/call` answer 503, and the worker logs `[edge] BACKEND_ORIGIN is not set`.
+- **If `PUBLIC_API_URL` or `PUBLIC_WS_URL` is set,** the Pages build stops with the reason unless it is a public `https://` or `wss://` address. An https page can't call http or ws, because browsers block that as mixed content. Pages sets `CF_PAGES=1` during its builds, which turns this check on.
+- **Local development** keeps the localhost addresses in `frontend/.env`.
+- **Cloudflare closes a WebSocket after about 100 s with no traffic.** While the call socket is open, the room sends `{"event":"ping"}` every 25 s.
+- **A socket that never opens** (it closes first, or doesn't open within 15 s) shows "Couldn't connect to the interview server", and the debug log keeps the close code.
 
 ### 3. Supabase (Authentication)
 
@@ -165,7 +181,7 @@ A Pages build stops with the reason if `PUBLIC_API_URL` isn't a public `https://
 
 ### 4. Backend
 
-The backend's `CORS_ORIGINS` (AMI-53) must include `https://<project>.pages.dev`. Preview deployments can only call the backend if their address is listed too. The room fetches its ICE servers from the backend's `GET /api/rtc/config`. If that fails, it uses Google STUN in production, or no ICE servers when the backend is on localhost; the room's debug log says which.
+Calls are same-origin through the edge proxy, so CORS no longer applies to the deployed site. The backend's `CORS_ORIGINS` keeps `https://<project>.pages.dev`, which does no harm. The room fetches its ICE servers from the backend's `GET /api/rtc/config`. If that fails, it uses Google STUN in production, or no ICE servers when the backend is on localhost; the room's debug log says which.
 
 ### Later: a custom domain
 
@@ -174,8 +190,9 @@ Add it under **Custom domains** in the Pages project. Then update Supabase's Sit
 ### Checking a build locally (no deploy)
 
 ```sh
-npm run build
-npx wrangler pages dev .svelte-kit/cloudflare   # serves the built site at http://localhost:8788
+PUBLIC_API_URL= PUBLIC_WS_URL= npm run build   # same-origin endpoints, as on Pages
+npx wrangler pages dev .svelte-kit/cloudflare --binding BACKEND_ORIGIN=http://127.0.0.1:8000
+# the built site at http://localhost:8788; /api and /ws/call go through the proxy to a local backend
 ```
 
 `CF_PAGES=1 npm run build` runs the same endpoint checks as a Pages build.

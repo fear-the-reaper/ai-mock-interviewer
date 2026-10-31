@@ -109,7 +109,8 @@ sudo usermod -aG docker "$USER"
 exit
 ```
 
-SSH in again (so the `docker` group applies), then get the code. For a private repository, use
+SSH in again (so the `docker` group applies), then get the code. The image sets its own file
+modes, so a clone made under a strict `umask` builds fine (BUGS.md #19); keep `deploy/.env*` at 600. For a private repository, use
 a read-only deploy key:
 
 ```bash
