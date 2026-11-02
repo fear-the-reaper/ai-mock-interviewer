@@ -1,0 +1,29 @@
+# golangci-lint v2 (golangci-lint run ./...). The standard set (errcheck, govet, ineffassign,
+# staticcheck, unused) plus doc comments on exported names (revive), %w error checks
+# (errorlint), spelling, HTTP bodies and requests without a context.
+version: "2"
+linters:
+  default: standard
+  enable:
+    - revive
+    - errorlint
+    - misspell
+    - bodyclose
+    - noctx
+    - gocritic
+  settings:
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: context-as-argument
+        - name: unused-parameter
+        - name: unreachable-code
+        - name: redefines-builtin-id
+formatters:
+  enable:
+    - gofmt
