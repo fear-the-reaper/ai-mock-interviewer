@@ -364,3 +364,23 @@ describe('meeting room helpers', () => {
 		);
 	});
 });
+
+describe('busy (AMI-58)', () => {
+	test('close 4429 is the busy state: ended on the client, not failed, logged at info', async () => {
+		const { setLogSink } = await import('./room');
+		const sunk: [string, string | undefined][] = [];
+		setLogSink((line, level) => sunk.push([line, level]));
+		const live = { ...initialRoom(), phase: 'live' as const, ending: true };
+		const s = socketClosed(live, 4429);
+		setLogSink(null);
+		expect(s.phase).toBe('ended');
+		expect(s.closeReason).toBe('busy');
+		expect(s.status).toBeNull(); // nothing marks the session ABORTED or FAILED
+		expect(s.ending).toBe(false);
+		expect(s.log.at(-1)).toBe('[ws] closed (4429): interviewer busy');
+		expect(sunk).toEqual([['[ws] closed (4429): interviewer busy', 'info']]);
+		// other early closes are unchanged
+		expect(socketClosed(live, 1006)).toMatchObject({ status: 'ABORTED', closeReason: null });
+		expect(socketClosed(live, 4422).closeReason).toBe('name_required');
+	});
+});

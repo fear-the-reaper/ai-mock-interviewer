@@ -159,6 +159,9 @@ export const KEEPALIVE_MS = 25_000;
 export const CONNECT_TIMEOUT_MS = 15_000;
 /** The close code reported when the socket gave up connecting (mirrors HTTP 408). */
 export const CLOSE_CONNECT_TIMEOUT = 4408;
+/** The server is at its interview cap (AMI-58): reason "interviewer busy". Not an error; the
+ *  session stays IN_PROGRESS and the same session_id can rejoin once a slot frees. */
+export const CLOSE_BUSY = 4429;
 
 export class CallSocket {
 	private readonly ws: WebSocket;
@@ -219,7 +222,7 @@ export class CallSocket {
 			const ms = Date.now() - (this.openedAt ?? this.startedAt);
 			this.log(
 				`[ws] closed code=${e.code} reason="${e.reason ?? ''}" clean=${e.wasClean ?? false} ${open ? `after ${ms}ms open, ${this.pings} pings` : `before opening, after ${ms}ms`}`,
-				e.code === 1000 && open ? 'info' : 'warn'
+				(e.code === 1000 && open) || e.code === CLOSE_BUSY ? 'info' : 'warn'
 			);
 			this.finish(e.code, e.reason);
 		};

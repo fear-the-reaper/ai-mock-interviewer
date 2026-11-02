@@ -393,4 +393,29 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
   - A 429 waits for `Retry-After` and keeps the lines. A network error or 5xx keeps them and backs off from 10 s to 5 minutes. A 413 or 422 drops the batch, since no retry would fix it.
   - Nothing is sent before `startClientLog()`, which the root layout calls, so unit tests never post.
   - The room sets `session_id` while it's mounted and flushes when it closes. `page_id` is 12 random characters per page load.
+- AMI-58 busy state (2026-11-02, frontend):
+  - **Reducer:** close 4429 (`CLOSE_BUSY` in ws.ts) sets `closeReason: 'busy'` with `status: null`, so the client marks nothing ABORTED or FAILED. It logs `[ws] closed (4429): interviewer busy` at info, and `CallSocket` logs its own close line for 4429 at info too.
+  - **Before the socket opened:** 4429 is the server's answer after it accepted the socket, so the room treats it as busy even if it arrives before the open event, never as "couldn't connect".
+  - **The screen:** it follows the unreachable state (same layout and accent Try again, no red) and reads "<persona or Your interviewer> is in another interview right now." then "Try again in a few minutes. Nothing has started yet, so you won't lose anything."
+  - **Try again:** calls the new `RtcSession.hangUp()`, which closes the first attempt's peer but keeps the microphone open. It then rejoins with the same `session_id`, so there's no new permission prompt and no leaked peer.
+  - **Dev preview:** it gets a `busy` state.
+
+- AMI-58 (2026-11-02): the interview cap is an in-process counter (`app/slots.py`), not a lock or a database row. There is one uvicorn process, and `acquire` has no `await` between the check and the count, so it is atomic under asyncio. A crash takes the counter with it, so no slot can outlive the process.
+- AMI-58: in `/ws/call` the slot is taken after the name check and before the `Call`, history queries, Brain and bridge exist. One `try/finally` releases it on every exit. The dev room takes it after `hello` and closes 4429 in the same way. Startup logs `max_concurrent_interviews=<n|unlimited>`, and `release` never goes below zero.
+- AMI-59 (2026-11-02): the root logger runs at INFO unless the terminal shows DEBUG (`LOG_LEVEL=DEBUG`), and `app.*` stays at DEBUG for the per-interview files.
+  - Third-party DEBUG records reached no output, but building them cost about 10% of the Python CPU: aiortc builds one for every RTP packet each way while DEBUG is enabled, and the websockets client one for every frame.
+  - With `LOG_LEVEL=DEBUG` everything behaves as before.
+- AMI-59: the per-20 ms DEBUG lines `mic frame …` ([rtc], [ws]) and `process user audio chunk …` ([live]) are folded into the per-second INFO lines that already summarised the same audio.
+  - `got the audio from FE` gains the frame-size range and every state seen in the second; `process user audio` gains the chunk count and the mean and peak RMS.
+  - The RMS is computed once per chunk instead of twice.
+  - That cut about 16% of the Python CPU, and no information the owner reads is lost.
+- AMI-59: CPU time per interview-minute is measured from `/proc` with interleaved before/after runs (B A A B, before from a copy via the harness's `LOAD_BACKEND_DIR`). The WSL host drifted up to 30% between runs taken hours apart.
+  - Result: −13% at N=3, about −10% at N=1, behaviour unchanged.
+  - The work stopped short of 40%, as the ticket says, because what remains is aiortc's RTP path, google-genai's per-chunk conversion and Opus/SRTP/UDP. Every bigger cut changes behaviour: larger mic chunks to Live, no outbound frames while Maya is silent, or no audio-level RTP extension.
+  - The exact `math.sumprod` versions of `pcm16_rms` and aiortc's audio level (about 3%) are left as a ready follow-up, too small to measure here.
+
+## Capacity and the Go rewrite (AMI-57 to AMI-60, 2026-11-02)
+
+- Production runs `MAX_CONCURRENT_INTERVIEWS=1` on the e2-micro (AMI-57: N=2 fails once the CPU burst runs out). Raise it only after a load test on the new hardware.
+- Owner-ordered deviation from the spec's Python backend: the backend is being rewritten in Go (owner, 2026-11-02), in phases, starting with the media path (AMI-60) in `backend-go/`, owned by a new Go agent. The Python backend stays the production backend until the Go one reaches parity and the owner switches.
 

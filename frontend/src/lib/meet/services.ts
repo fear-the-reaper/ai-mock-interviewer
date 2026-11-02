@@ -21,6 +21,7 @@ export type RtcLike = Pick<
 	| 'handleAnswer'
 	| 'handleIce'
 	| 'sample'
+	| 'hangUp'
 	| 'close'
 >;
 export type SocketLike = Pick<CallSocket, 'send' | 'end' | 'close'>;

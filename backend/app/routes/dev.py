@@ -25,6 +25,7 @@ from app.live.session import LiveBridge
 from app.log import get_logger
 from app.models import Report, load_bank, load_rubric
 from app.routes._session import run_session
+from app.slots import BUSY_REASON, CLOSE_BUSY, slots
 
 router = APIRouter()
 log = get_logger("ws")
@@ -111,14 +112,24 @@ async def dev_socket(ws: WebSocket) -> None:
     name = await _await_name(ws)
     if name is None:
         return
-    call = Call(
-        interview_id=f"dev-{uuid4().hex[:8]}",
-        user_id="dev",
-        clock=InactivityClock(settings.INACTIVITY_WARN_S, settings.INACTIVITY_CANCEL_S),
-    )
-    log.info("interview=%s dev room connected", call.interview_id)
-    bank_path, rubric_path = dev_content_paths()
-    log.info("interview=%s bank=%s rubric=%s", call.interview_id, bank_path, rubric_path)
-    brain = Brain(load_bank(bank_path), load_rubric(rubric_path), candidate_name=name)
-    bridge = LiveBridge(call, settings)
-    await run_session(ws, call, bridge, brain, DevHooks(call), announce_log=True)
+    iid = f"dev-{uuid4().hex[:8]}"
+    # AMI-58: the same process-wide cap as /ws/call, taken once the name has arrived.
+    if not slots.acquire(iid):
+        log.warning("dev room closing code=%d: %s", CLOSE_BUSY, BUSY_REASON)
+        if ws.client_state == WebSocketState.CONNECTED:
+            await ws.close(code=CLOSE_BUSY, reason=BUSY_REASON)
+        return
+    try:
+        call = Call(
+            interview_id=iid,
+            user_id="dev",
+            clock=InactivityClock(settings.INACTIVITY_WARN_S, settings.INACTIVITY_CANCEL_S),
+        )
+        log.info("interview=%s dev room connected", call.interview_id)
+        bank_path, rubric_path = dev_content_paths()
+        log.info("interview=%s bank=%s rubric=%s", call.interview_id, bank_path, rubric_path)
+        brain = Brain(load_bank(bank_path), load_rubric(rubric_path), candidate_name=name)
+        bridge = LiveBridge(call, settings)
+        await run_session(ws, call, bridge, brain, DevHooks(call), announce_log=True)
+    finally:
+        slots.release(iid)

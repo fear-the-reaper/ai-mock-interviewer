@@ -34,6 +34,24 @@ The earlier sign-off stands for the build before AMI-30: every Definition of Don
 | `DECISIONS.md` lists every open choice and what was picked | review | PASS | – | Reorganised into 8 sections (owner-ordered deviations, transport and Live bridge, Brain and model calls, latency and Live tuning, data and auth, frontend, testing and tooling, environment); duplicates merged, superseded status notes folded into the entries that resolved them, measured numbers kept. Includes the items AMI-21 asked for: End semantics, `next_line` stayed non-blocking, VAD silence 2000 ms, off-script fallback not needed, mic-energy clock reset, `rubric_edits` as a diff list |
 | QA has signed off: what was tested, what passed, known low-severity issues | this file | PASS | – | – |
 
+## AMI-57 load test on the e2-micro, 2026-11-01
+
+The harness and the full results are in `tests/load/` (README.md, RESULTS.md). It runs the
+production image on the VM with the dev room, aiortc, LiveBridge and the Brain. Only Live's
+connect is replaced by a scripted fake, and Flash is faked with `LM_FAKE=1`; no Gemini call
+was made.
+
+- **The highest passing N is 1.**
+- **N=2 failed after 130 s, on CPU.** The e2-micro used up its burst and was throttled to its
+  0.25 vCPU sustained share. Event-loop lag p95 rose from 1.3 ms to 391 ms, 4.6–45% of the
+  interviewer's audio frames arrived late, and latency p95 rose from 3.5 s to 8.3 s. There were
+  no ICE failures or unexpected closes, and RSS peaked at 160 MB.
+- **An interview costs about 0.18 vCPU** in the backend, and about 0.29 vCPU at the VM level
+  for one interview. Steal time stayed at most 4% and did not show the throttle. A CPU hog run
+  afterwards confirmed it: 30 s at full speed, then 11% of that.
+- **Production was down from 22:22:54 to 22:39:30 UTC**, then restored and verified: the
+  container is healthy and `/api/rtc/config` returns 401 through Pages.
+
 ## AMI-42 redesign: specs realigned, 2026-10-25
 
 The specs follow the redesigned screens:

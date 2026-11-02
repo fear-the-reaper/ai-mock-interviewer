@@ -109,9 +109,7 @@ async def _reader(
                         call.interview_id,
                     )
                 continue
-            log.debug(
-                "interview=%s mic frame %d bytes state=%s", call.interview_id, len(data), call.state
-            )
+            # AMI-59: summarised once a second by mic_received (no DEBUG line per frame).
             if line := call.mic_received(len(data)):
                 log.info("interview=%s %s", call.interview_id, line)
             await call.to_live.put(data)

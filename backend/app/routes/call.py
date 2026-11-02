@@ -7,8 +7,10 @@ Brain loop, built from the session's interview snapshot, with DbHooks persisting
 points.
 
 Close codes: 4401 any auth failure, 4409 interview not IN_PROGRESS, 4422 the account has no
-name (AMI-32: the name is mandatory; nothing is started), 1011 unexpected error, 1000 normal end
-(sent by run_session).
+name (AMI-32: the name is mandatory; nothing is started), 4429 "interviewer busy" (AMI-58: the
+MAX_CONCURRENT_INTERVIEWS cap is reached; nothing is started and the session stays IN_PROGRESS,
+so the same session_id can reconnect later), 1011 unexpected error, 1000 normal end (sent by
+run_session).
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from app.log import get_logger
 from app.models import Rubric
 from app.progress import MAX_EARLIER_SESSIONS, previous_attempt
 from app.routes._session import run_session
+from app.slots import BUSY_REASON, CLOSE_BUSY, slots
 
 router = APIRouter()
 log = get_logger("ws")
@@ -170,23 +173,29 @@ async def call_socket(
     if name is None:
         await _close(ws, CLOSE_NAME, "name required", t0)
         return
-    call = Call(
-        interview_id=str(session["id"]),  # the session id (the loop's historic name)
-        user_id=str(session["user_id"]),
-        clock=InactivityClock(settings.INACTIVITY_WARN_S, settings.INACTIVITY_CANCEL_S),
-    )
-    call.persona = str((session.get("interview_snapshot") or {}).get("interviewer_persona") or "")
-    call.conn.t0, call.conn.ip, call.conn.origin, call.conn.user_agent = t0, peer, origin, agent
-    call.conn.accept_ms, call.conn.auth_ms = accept_ms, _ms(t0)
-    log.info(
-        "session=%s authenticated user=%s client=%s in %dms",
-        call.interview_id,
-        call.user_id,
-        peer,
-        call.conn.auth_ms,
-    )
+    # AMI-58: every check has passed; take a slot or refuse before anything starts (no Brain, no
+    # Live session, no interview log; the session row stays IN_PROGRESS for a later reconnect).
+    sid = str(session["id"])
+    if not slots.acquire(sid):
+        await _close(ws, CLOSE_BUSY, BUSY_REASON, t0)
+        return
     try:
+        call = Call(
+            interview_id=sid,  # the session id (the loop's historic name)
+            user_id=str(session["user_id"]),
+            clock=InactivityClock(settings.INACTIVITY_WARN_S, settings.INACTIVITY_CANCEL_S),
+        )
         snapshot = session["interview_snapshot"]
+        call.persona = str((snapshot or {}).get("interviewer_persona") or "")
+        call.conn.t0, call.conn.ip, call.conn.origin, call.conn.user_agent = t0, peer, origin, agent
+        call.conn.accept_ms, call.conn.auth_ms = accept_ms, _ms(t0)
+        log.info(
+            "session=%s authenticated user=%s client=%s in %dms",
+            call.interview_id,
+            call.user_id,
+            peer,
+            call.conn.auth_ms,
+        )
         previous, earlier = await _history(
             db, call.user_id, session.get("interview_id"), call.interview_id
         )
@@ -206,5 +215,7 @@ async def call_socket(
         bridge = make_bridge(call, settings)
         await run_session(ws, call, bridge, brain, DbHooks(db))
     except Exception:  # noqa: BLE001  unexpected: the loop/bridge already logged details
-        log.exception("interview=%s session failed", call.interview_id)
+        log.exception("interview=%s session failed", sid)
         await _close(ws, CLOSE_ERROR, "internal error", t0)
+    finally:
+        slots.release(sid)  # every exit: normal end, abort, cancel, disconnect, crash

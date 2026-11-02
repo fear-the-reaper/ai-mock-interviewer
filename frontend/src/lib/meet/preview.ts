@@ -11,7 +11,8 @@ export type PreviewState =
 	| 'feedback'
 	| 'opening'
 	| 'prejoin'
-	| 'cancelled';
+	| 'cancelled'
+	| 'busy';
 
 const FIRST = 'Tell me about a challenge you faced recently and how you handled it.';
 const QUESTION =
@@ -118,11 +119,14 @@ export function previewServices(state: PreviewState, persona = PREVIEW_PERSONA):
 			handleAnswer: async () => {},
 			handleIce: async () => {},
 			sample: async () => ({ rms: 0.02, frames: 50, bytes: 4000 }),
+			hangUp: () => {},
 			close: () => {}
 		}),
 		createSocket: (opts) => {
 			queueMicrotask(() => {
 				opts.handlers.onOpen();
+				// the server at its interview cap (AMI-58) accepts, then closes with 4429
+				if (state === 'busy') return opts.handlers.onClose(4429, 'interviewer busy');
 				for (const e of scriptFor(state)) opts.handlers.onEvent(e);
 			});
 			return { send: () => true, end: () => true, close: () => {} };

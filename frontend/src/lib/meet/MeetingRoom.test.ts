@@ -24,9 +24,10 @@ function fakes(persona = 'Maya, a warm manager.') {
 	const micEnabled: boolean[] = [];
 	const resumed: number[] = [];
 	const offers: RTCIceServer[][] = [];
+	const calls = { openMic: 0, hangUp: 0 };
 	const services: RoomServices = {
 		createRtc: () => ({
-			openMic: async () => {},
+			openMic: async () => void calls.openMic++,
 			setMicEnabled: (on: boolean) => void micEnabled.push(on),
 			micLevel: () => 0,
 			remoteLevel: () => 0,
@@ -38,6 +39,7 @@ function fakes(persona = 'Maya, a warm manager.') {
 			handleAnswer: async () => {},
 			handleIce: async () => {},
 			sample: async () => ({ rms: 0, frames: 0, bytes: 0 }),
+			hangUp: () => void calls.hangUp++,
 			close: () => {}
 		}),
 		createSocket: (opts) => {
@@ -74,13 +76,15 @@ function fakes(persona = 'Maya, a warm manager.') {
 			return [{ urls: 'stun:stun.example.org' }];
 		}
 	};
-	return { services, sockets, micEnabled, resumed, offers };
+	return { services, sockets, micEnabled, resumed, offers, calls };
 }
 
 let f: ReturnType<typeof fakes>;
 /** False: the fake socket never opens (AMI-55, an unreachable server). */
 let autoOpen = true;
 const emit = (e: ServerEvent) => f.sockets[0].opts.handlers.onEvent(e);
+/** The second socket (after Try again). */
+const emit2 = (e: ServerEvent) => f.sockets[1].opts.handlers.onEvent(e);
 
 async function joined(debug = false) {
 	render(MeetingRoom, {
@@ -251,6 +255,36 @@ describe('MeetingRoom', () => {
 		cleanup();
 		expect(clientLog.sessionId).toBeNull(); // leaving the room
 		expect(clientLog.recent().at(-1)?.msg).toBe('room closed');
+	});
+
+	test('AMI-58: busy (4429) is a calm state, not an error; Try again rejoins the same session', async () => {
+		await joined(true);
+		await waitFor(() => expect(f.offers).toHaveLength(1)); // the first attempt got as far as the offer
+		f.sockets[0].opts.handlers.onClose(4429, 'interviewer busy');
+		const busy = await screen.findByTestId('busy-screen');
+		expect(busy.textContent).toContain('Maya is in another interview right now.');
+		expect(busy.textContent).toContain('Try again in a few minutes.');
+		expect(screen.getByTestId('busy-back').getAttribute('href')).toBe('/interviews');
+		// not an error: no alert, no error or ended wording, no red
+		expect(busy.querySelector('[role="alert"], .error, .really')).toBeNull();
+		expect(screen.queryByTestId('ended-screen')).toBeNull();
+		expect(screen.queryByTestId('unreachable-screen')).toBeNull();
+		expect(screen.getByTestId('log').textContent).toContain(
+			'INFO  [ws] closed (4429): interviewer busy'
+		);
+		const micOpens = f.calls.openMic;
+
+		await fireEvent.click(screen.getByTestId('busy-retry'));
+		await waitFor(() => expect(f.sockets).toHaveLength(2));
+		expect(f.sockets[1].opts.sessionId).toBe('s-1'); // the same session
+		expect(f.calls.hangUp).toBe(1); // the old peer closed
+		expect(f.calls.openMic).toBe(micOpens); // no new microphone prompt
+		expect(screen.queryByTestId('busy-screen')).toBeNull();
+		emit2({ event: 'answer', sdp: 'v=0' });
+		await waitFor(() => expect(f.offers).toHaveLength(2));
+		expect(screen.getByTestId('log').textContent).toContain(
+			'[room] try again clicked (interviewer was busy)'
+		);
 	});
 
 	test('AMI-55: a socket that closes before opening says so, with the close code in the log', async () => {

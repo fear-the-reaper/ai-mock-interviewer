@@ -39,15 +39,21 @@ _DefaultActor = DefaultActor  # old name
 
 
 def setup_logging(level: str | None = None) -> None:
-    """stderr at LOG_LEVEL; the root stays at DEBUG so per-interview files (app/interview_log.py)
-    can capture DEBUG lines while the terminal shows only INFO."""
+    """stderr at LOG_LEVEL; our `app.*` loggers stay at DEBUG so per-interview files
+    (app/interview_log.py) can capture DEBUG lines while the terminal shows only INFO.
+
+    AMI-59: third-party libraries log at INFO unless the terminal shows DEBUG. Their DEBUG
+    records reached no output (the terminal shows INFO, the per-interview files keep DEBUG from
+    `app.*` only), but making them cost CPU: aiortc builds one for every RTP packet each way
+    whenever DEBUG is enabled. With LOG_LEVEL=DEBUG the root stays at DEBUG, as before."""
     h = logging.StreamHandler(sys.stderr)
     h.addFilter(DefaultActor())
     h.setFormatter(formatter())
     h.setLevel((level or os.environ.get("LOG_LEVEL", "INFO")).upper())
     root = logging.getLogger()
     root.handlers[:] = [h]
-    root.setLevel(logging.DEBUG)
+    root.setLevel(logging.DEBUG if h.level <= logging.DEBUG else logging.INFO)
+    logging.getLogger("app").setLevel(logging.DEBUG)
 
 
 def get_logger(actor: str) -> logging.LoggerAdapter:

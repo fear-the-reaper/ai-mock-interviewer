@@ -1,0 +1,4 @@
+# Run output, the staged copy of the fake LM and the voice clip: never committed.
+out/
+backend_tests/
+voice.wav

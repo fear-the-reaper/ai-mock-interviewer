@@ -449,20 +449,18 @@ class LiveBridge:
                     "answer buffer over %.0fs; keeping only the most recent audio",
                     self.settings.ANSWER_BUFFER_MAX_S,
                 )
-            rms = self.call.mic_activity(chunk, self.settings.MIC_ENERGY_THRESHOLD, self._now())
+            level = pcm16_rms(chunk)  # once per chunk: the activity check and the log
+            rms = self.call.mic_activity(
+                chunk, self.settings.MIC_ENERGY_THRESHOLD, self._now(), rms=level
+            )
             if rms is not None:
                 # Live transcribes only at the end of an utterance; raw energy keeps the
                 # inactivity clock honest during a long answer (e2e bug 3).
                 log.debug("mic energy rms=%.3f → MicActivity (clock reset)", rms)
                 await self.call.inbox.put(MicActivity(at=self._now(), rms=rms))
-            log.debug(
-                "process user audio chunk: %d bytes → Live (buffer=%.1fs state=%s rms=%.3f)",
-                len(chunk),
-                len(self.call.answer_buffer) / 32000,
-                self.call.state,
-                rms if rms is not None else pcm16_rms(chunk),
-            )
-            if line := self.call.live_sent(len(chunk)):
+            # AMI-59: one INFO line per second of audio (chunks, buffer, state, mean and peak
+            # level) instead of a DEBUG line per 20 ms chunk.
+            if line := self.call.live_sent(len(chunk), level):
                 log.info(line)
             if self.call.mic_echo_suspected():
                 log.warning(

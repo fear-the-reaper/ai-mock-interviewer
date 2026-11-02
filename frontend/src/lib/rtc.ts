@@ -355,6 +355,28 @@ export class RtcSession {
 		}
 	}
 
+	/** Ends the call's peer but keeps the microphone open, so joining again (the busy state's
+	 *  Try again, AMI-58) needs no new permission prompt. */
+	hangUp(): void {
+		if (this.statsTimer) clearInterval(this.statsTimer);
+		this.statsTimer = null;
+		try {
+			this.pc?.close();
+		} catch {
+			/* already closed */
+		}
+		this.pc = null;
+		this.remoteAnalyser = null;
+		this.pendingIce = [];
+		this.remoteSet = false;
+		this.audioOut = 0;
+		this.audioIn = 0;
+		this.lastBytes = 0;
+		this.lastPackets = 0;
+		if (this.mic) this.phase = 'mic';
+		this.onLog('[rtc] peer closed; the microphone stays open');
+	}
+
 	close(): void {
 		if (this.statsTimer) clearInterval(this.statsTimer);
 		this.statsTimer = null;

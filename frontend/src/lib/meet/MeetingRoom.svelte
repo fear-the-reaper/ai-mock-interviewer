@@ -7,7 +7,7 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { ServerEvent } from '../ws';
+	import { CLOSE_BUSY, type ServerEvent } from '../ws';
 	import { playTestSound, useSpeaker, type DeviceOption } from '../media';
 	import { DEFAULT_META, type SessionMeta } from '../sessions';
 	import { session } from '../auth';
@@ -286,7 +286,9 @@
 					onEvent: handle,
 					onUnknown: (raw) => log('[event] ' + JSON.stringify(raw)),
 					onClose: (code) => {
-						room = opened ? socketClosed(room, code) : connectFailed(room, code);
+						// 4429 (busy) is the server's answer after it accepted the socket
+						room =
+							opened || code === CLOSE_BUSY ? socketClosed(room, code) : connectFailed(room, code);
 						teardownCall();
 					},
 					onError: () => {}
@@ -319,6 +321,13 @@
 		for (const line of micLines(sample)) log(line);
 		const warn = trackSilence(silence, sample.rms, Date.now());
 		if (warn) log(warn);
+	}
+
+	/** The busy state's Try again (AMI-58): the same session, the mic already open, a new socket. */
+	function retry() {
+		note('try again clicked (interviewer was busy)');
+		rtc.hangUp();
+		void join();
 	}
 
 	function leave() {
@@ -492,6 +501,23 @@
 				<a class="cta" href={resolve('/profile/complete')} data-testid="set-name-link"
 					>Add your name</a
 				>
+			</section>
+		{:else if room.phase === 'ended' && room.closeReason === 'busy'}
+			<section class="message" data-testid="busy-screen">
+				<h2>{persona ?? 'Your interviewer'} is in another interview right now.</h2>
+				<p>Try again in a few minutes. Nothing has started yet, so you won’t lose anything.</p>
+				<div class="message-actions">
+					<button
+						type="button"
+						class="cta"
+						disabled={joining}
+						onclick={retry}
+						data-testid="busy-retry">{joining ? 'Joining…' : 'Try again'}</button
+					>
+					<a class="back" href={resolve('/interviews')} data-testid="busy-back"
+						>Back to interviews</a
+					>
+				</div>
 			</section>
 		{:else if room.phase === 'ended' && room.closeReason === 'unreachable'}
 			<section class="message" data-testid="unreachable-screen">

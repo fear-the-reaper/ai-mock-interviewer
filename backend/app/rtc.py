@@ -159,12 +159,8 @@ async def pump_mic(track: MediaStreamTrack, call: Call, *, ws_log: Any = None) -
                 data = bytes(f.planes[0])[: f.samples * 2]
                 if not data:
                     continue
-                log.debug(
-                    "interview=%s mic frame %d bytes state=%s",
-                    call.interview_id,
-                    len(data),
-                    call.state,
-                )
+                # AMI-59: no DEBUG line per 20 ms frame; the per-second line below gives the
+                # frame count, bytes, frame sizes and every state seen.
                 if line := call.mic_received(len(data)):
                     (ws_log or log).info("interview=%s %s", call.interview_id, line)
                 await call.to_live.put(data)

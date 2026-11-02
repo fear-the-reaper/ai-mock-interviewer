@@ -2,7 +2,7 @@
 // Keeping this out of the component makes the page's behaviour unit-testable without a browser.
 
 import type { Level } from './clientlog';
-import { CLOSE_CONNECT_TIMEOUT } from './ws';
+import { CLOSE_BUSY, CLOSE_CONNECT_TIMEOUT } from './ws';
 import type { EndStatus, InterviewerState, SayKind, ServerEvent, Stage } from './ws';
 
 export type RoomPhase = 'idle' | 'starting' | 'connecting' | 'live' | 'ended';
@@ -27,9 +27,9 @@ export interface RoomState {
 	error: string | null;
 	/** True from the first End click until `ended` arrives; the End button stays disabled. */
 	ending: boolean;
-	/** Why the socket closed early: the server said so (close 4422 → name_required), or it
-	 *  never opened (unreachable, AMI-55). */
-	closeReason: 'name_required' | 'unreachable' | null;
+	/** Why the socket closed early: the server said so (close 4422 → name_required, 4429 →
+	 *  busy, AMI-58), or it never opened (unreachable, AMI-55). */
+	closeReason: 'name_required' | 'unreachable' | 'busy' | null;
 	/** Epoch ms when the candidate joined (the elapsed timer), null before Join. */
 	joinedAt: number | null;
 }
@@ -242,6 +242,15 @@ export function socketClosed(s: RoomState, code: number): RoomState {
 		return withLog(
 			{ ...s, phase: 'ended', status: 'ABORTED', secondsLeft: null, closeReason: 'name_required' },
 			`[ws] closed (${code}): name required`
+		);
+	}
+	if (code === CLOSE_BUSY) {
+		// not an error: nothing started on the server and the session stays IN_PROGRESS, so no
+		// status is set here and Try again rejoins with the same session id
+		return withLog(
+			{ ...s, phase: 'ended', status: null, secondsLeft: null, ending: false, closeReason: 'busy' },
+			`[ws] closed (${code}): interviewer busy`,
+			'info'
 		);
 	}
 	return withLog(

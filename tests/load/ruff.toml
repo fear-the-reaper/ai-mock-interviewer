@@ -1,0 +1,5 @@
+# AMI-57: the backend's lint rules for the load-test harness (`ruff check tests/load`).
+extend = "../../backend/pyproject.toml"
+
+[lint.isort]
+known-first-party = ["app", "fake_live"]

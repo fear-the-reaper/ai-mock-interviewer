@@ -300,7 +300,15 @@ class Call:
     mic_frames_since_log: int = 0
     mic_bytes_while_saying: int = 0
     mic_echo_warned: bool = False
+    # AMI-59: what the per-frame DEBUG lines used to carry, summarised in the per-second lines:
+    # frame sizes and every state seen (mic), chunk count and level (sent to Live).
+    mic_frame_min: int = 0
+    mic_frame_max: int = 0
+    mic_states_since_log: list[str] = field(default_factory=list)
     live_bytes_since_log: int = 0  # bytes sent to Live since the last [live] aggregate line
+    live_chunks_since_log: int = 0
+    live_energy_since_log: float = 0.0  # sum of rms² × samples, for the second's mean level
+    live_rms_max_since_log: float = 0.0
     mic_activity_at: float | None = None  # bridge clock time of the last MicActivity event
     buffer_overflow_warned: bool = False
     conn: ConnInfo = field(default_factory=ConnInfo)  # AMI-56: the browser's connection
@@ -317,41 +325,71 @@ class Call:
         self.to_client.put_nowait({"event": "state", "state": new})
 
     def mic_received(self, n_bytes: int) -> str | None:
-        """Account for one mic frame; returns an INFO line once per second of audio, else None."""
+        """Account for one mic frame; returns an INFO line once per second of audio, else None.
+        AMI-59: the line also gives the frame sizes and every state seen in that second (the
+        per-frame DEBUG line it replaces had them for each frame)."""
         self.mic_bytes += n_bytes
         self.mic_frames += 1
+        if self.mic_frames_since_log == 0:
+            self.mic_frame_min = self.mic_frame_max = n_bytes
+        else:
+            self.mic_frame_min = min(self.mic_frame_min, n_bytes)
+            self.mic_frame_max = max(self.mic_frame_max, n_bytes)
         self.mic_bytes_since_log += n_bytes
         self.mic_frames_since_log += 1
+        states = self.mic_states_since_log
+        if not states or states[-1] != self.state:
+            states.append(self.state)
         if self.state == "saying":
             self.mic_bytes_while_saying += n_bytes
         if self.mic_bytes_since_log < MIC_BYTES_PER_S:
             return None
+        sizes = (
+            f"{self.mic_frame_min}"
+            if self.mic_frame_min == self.mic_frame_max
+            else f"{self.mic_frame_min}-{self.mic_frame_max}"
+        )
         line = (
             f"got the audio from FE: {self.mic_frames_since_log} frames, "
-            f"{self.mic_bytes_since_log} bytes state={self.state}"
+            f"{self.mic_bytes_since_log} bytes ({sizes} per frame) state={'→'.join(states)}"
         )
         self.mic_bytes_since_log = self.mic_frames_since_log = 0
+        self.mic_states_since_log = []
         return line
 
-    def live_sent(self, n_bytes: int) -> str | None:
-        """Account for one chunk forwarded to Live; an INFO line once per second of audio."""
+    def live_sent(self, n_bytes: int, rms: float = 0.0) -> str | None:
+        """Account for one chunk forwarded to Live; an INFO line once per second of audio.
+        AMI-59: with the chunk count and the level (mean and peak RMS) over that second, which
+        the per-chunk DEBUG line it replaces gave chunk by chunk."""
         self.live_bytes_since_log += n_bytes
+        self.live_chunks_since_log += 1
+        self.live_energy_since_log += rms * rms * (n_bytes // 2)
+        self.live_rms_max_since_log = max(self.live_rms_max_since_log, rms)
         if self.live_bytes_since_log < MIC_BYTES_PER_S:
             return None
+        samples = self.live_bytes_since_log // 2
+        mean = math.sqrt(self.live_energy_since_log / samples) if samples else 0.0
         line = (
-            f"process user audio: {self.live_bytes_since_log / MIC_BYTES_PER_S:.1f}s → Live, "
-            f"buffer={len(self.answer_buffer) / MIC_BYTES_PER_S:.1f}s state={self.state}"
+            f"process user audio: {self.live_bytes_since_log / MIC_BYTES_PER_S:.1f}s → Live "
+            f"({self.live_chunks_since_log} chunks), "
+            f"buffer={len(self.answer_buffer) / MIC_BYTES_PER_S:.1f}s state={self.state} "
+            f"rms mean={mean:.3f} max={self.live_rms_max_since_log:.3f}"
         )
-        self.live_bytes_since_log = 0
+        self.live_bytes_since_log = self.live_chunks_since_log = 0
+        self.live_energy_since_log = self.live_rms_max_since_log = 0.0
         return line
 
-    def mic_activity(self, chunk: bytes, threshold: float, now: float) -> float | None:
+    def mic_activity(
+        self, chunk: bytes, threshold: float, now: float, rms: float | None = None
+    ) -> float | None:
         """Return the chunk's RMS when it should produce a MicActivity event: energy above
         `threshold`, not while the interviewer is SAYING (that would be echo), and at most once
-        per second. None otherwise. `threshold` <= 0 disables the detector."""
+        per second. None otherwise. `threshold` <= 0 disables the detector. `rms` is the
+        chunk's pcm16_rms when the caller has it already (AMI-59: computed once per chunk)."""
         if threshold <= 0 or self.state == "saying":
             return None
-        rms = pcm16_rms(chunk)
+        if rms is None:
+            rms = pcm16_rms(chunk)
         if rms < threshold:
             return None
         if self.mic_activity_at is not None and now - self.mic_activity_at < 1.0:

@@ -291,3 +291,25 @@ describe('RtcSession log lines (AMI-56)', () => {
 		]);
 	});
 });
+
+describe('RtcSession.hangUp (AMI-58)', () => {
+	test('closes the peer but keeps the microphone, and a new offer works', async () => {
+		const first = new FakePeer();
+		const second = new FakePeer();
+		const peers = [first, second];
+		const d = deps(first);
+		d.createPeer = () => peers.shift() as unknown as RTCPeerConnection;
+		const s = new RtcSession(d);
+		await s.openMic();
+		await s.offer(() => {}, null, []);
+		await s.handleIce({ candidate: 'stale' }); // queued before an answer
+		s.hangUp();
+		expect(first.closed).toBe(true);
+		expect(d.stopped).toBe(0); // the mic track is still live
+		expect(s.phase).toBe('mic');
+		await s.offer(() => {}, null, []);
+		await s.handleAnswer('v=0 answer');
+		expect(second.remote).toEqual({ type: 'answer', sdp: 'v=0 answer' });
+		expect(second.ice).toEqual([]); // nothing from the first attempt leaks into the second
+	});
+});

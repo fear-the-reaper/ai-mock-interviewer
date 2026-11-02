@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     # WebRTC STUN/TURN servers, a JSON list of {urls, username?, credential?}, for aiortc and
     # (via GET /api/rtc/config) the browser. Empty: Google STUN in production, none locally.
     ICE_SERVERS: str = ""
+    # AMI-58: the most interviews this process runs at once; the next is refused with close 4429
+    # "interviewer busy" before anything starts. 0 = no cap (local default). Production: 1 for
+    # the e2-micro (tests/load/RESULTS.md).
+    MAX_CONCURRENT_INTERVIEWS: int = 0
     GOOGLE_CLOUD_PROJECT: str = ""
     GOOGLE_CLOUD_LOCATION: str = "us-central1"
     LM_LOCATION: str = ""  # Flash calls; empty = GOOGLE_CLOUD_LOCATION ("global" for 3.x Flash)

@@ -168,8 +168,10 @@ def startup_checks(settings: Settings) -> list[str]:
         return "on" if flag else "off"
 
     env = "production" if production else settings.ENV.strip() or "development"
+    cap = settings.MAX_CONCURRENT_INTERVIEWS
     return [
-        f"env={env} dev_room={on(settings.DEV_ROOM)} lm_fake={on(settings.LM_FAKE)}",
+        f"env={env} dev_room={on(settings.DEV_ROOM)} lm_fake={on(settings.LM_FAKE)} "
+        f"max_concurrent_interviews={cap if cap > 0 else 'unlimited'}",
         f"cors origins: {', '.join(origins) or '(none)'}",
         f"ice servers: {', '.join(hosts) or '(none: host candidates only)'}",
         f"interview logs: {settings.LOG_DIR}/interviews/"
