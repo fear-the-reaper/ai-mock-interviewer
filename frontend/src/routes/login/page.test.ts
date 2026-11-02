@@ -162,4 +162,16 @@ describe('/login', () => {
 		expect(document.body.textContent).not.toContain('Signups not allowed');
 		expect(h.goto).not.toHaveBeenCalled();
 	});
+
+	test('AMI-61: sign-in links the Privacy notice and Terms; Create account says you agree', async () => {
+		render(Page);
+		const links = screen.getByTestId('legal-links');
+		expect(links.querySelector('a[href="/privacy"]')?.textContent).toBe('Privacy notice');
+		expect(links.querySelector('a[href="/terms"]')?.textContent).toBe('Terms');
+		await fireEvent.click(screen.getByTestId('tab-sign-up'));
+		const agree = screen.getByTestId('agreement');
+		expect(agree.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'By creating an account you agree to the Terms and Privacy notice.'
+		);
+	});
 });

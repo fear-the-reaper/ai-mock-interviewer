@@ -58,3 +58,14 @@ test('account pages at 390 px: sign-in, forgot password, new password', async ({
 	await page.getByTestId('reset-expired').waitFor();
 	await noSideScroll(page, 'expired link');
 });
+
+test('the privacy notice and terms are public and fit 390 px (AMI-61)', async ({ page }) => {
+	await mockSupabase(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	for (const path of ['/privacy', '/terms']) {
+		await page.goto(path);
+		await page.getByTestId('legal-page').waitFor();
+		expect(page.url(), `${path}: no redirect to sign-in`).toMatch(new RegExp(`${path}$`));
+		await noSideScroll(page, path);
+	}
+});

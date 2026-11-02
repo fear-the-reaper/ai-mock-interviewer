@@ -251,4 +251,18 @@ describe('/reset-password', () => {
 		expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Set your password');
 		expect(h.goto).toHaveBeenCalledWith('/reset-password', CLEAN);
 	});
+
+	test('AMI-61: setting a password shows the agreement line', async () => {
+		at('/reset-password?token_hash=th-inv2&type=invite');
+		h.auth.verifyOtp.mockResolvedValue({ data: { session: SESSION }, error: null });
+		h.auth.getSession.mockResolvedValue({ data: { session: SESSION } });
+		render(Page);
+		await ready();
+		const agree = screen.getByTestId('agreement');
+		expect(agree.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'By continuing you agree to the Terms and Privacy notice.'
+		);
+		expect(agree.querySelector('a[href="/terms"]')).not.toBeNull();
+		expect(agree.querySelector('a[href="/privacy"]')).not.toBeNull();
+	});
 });

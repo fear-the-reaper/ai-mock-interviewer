@@ -20,3 +20,8 @@ frontend/.svelte-kit/
 frontend/test-results/
 # Windows download markers (created when files are copied from Windows)
 *:Zone.Identifier
+
+# Sales prospect lists hold real people's contact details: never committed.
+sales/
+# Product and sales briefs stay local (owner, 2026-11-03).
+PRODUCT.md

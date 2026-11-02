@@ -115,6 +115,8 @@ export type ProfileStatus = 'ok' | 'created' | 'missing' | 'unavailable' | 'sign
 export function profileGateTarget(status: ProfileStatus, pathname: string): string | null {
 	if (status !== 'missing') return null;
 	const exempt = [
+		'/privacy',
+		'/terms',
 		'/login',
 		'/signup',
 		'/auth',

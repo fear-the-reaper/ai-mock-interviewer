@@ -419,3 +419,56 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
 - Production runs `MAX_CONCURRENT_INTERVIEWS=1` on the e2-micro (AMI-57: N=2 fails once the CPU burst runs out). Raise it only after a load test on the new hardware.
 - Owner-ordered deviation from the spec's Python backend: the backend is being rewritten in Go (owner, 2026-11-02), in phases, starting with the media path (AMI-60) in `backend-go/`, owned by a new Go agent. The Python backend stays the production backend until the Go one reaches parity and the owner switches.
 
+- AMI-60 (2026-11-02, Go agent): the Go module's libraries.
+  - **Kept from the reference stack:** pion/webrtc v4 (v4.2.26), hraban/opus (cgo, libopus) and google.golang.org/genai (v1.77.0) for Live.
+  - **Not kept:** Fiber and zerolog. The server is net/http with gorilla/websocket, which genai already depends on, and Go 1.22's route patterns will carry the REST API.
+  - **Logging is a small `internal/logx` on the standard library.** It writes the Python backend's exact line format (`time LEVEL [actor] message`), and the interview's loggers are bound to its file. zerolog writes JSON, and its text mode re-parses every event to produce such lines.
+- AMI-60: `go.mod` says `go 1.24.0` with `toolchain go1.26.10`, not the installed Go 1.23.
+  - genai before v1.58 refuses `behavior: NON_BLOCKING` on Vertex ("behavior parameter is not supported in Vertex AI"), so a Go 1.23 build couldn't send `build_config`'s `next_line`.
+  - Every genai from v1.58 on needs Go 1.24, and Go 1.23 is out of support.
+  - The installed `go` command fetches go1.26.10 by itself (`GOTOOLCHAIN=auto`, the default).
+- AMI-60: the Opus coding.
+  - **Out:** libopus encodes the 24 kHz interviewer audio directly, mono, 48 kbps, VoIP mode, 20 ms frames on the 48 kHz RTP clock. aiortc resampled to 48 kHz and encoded stereo at 96 kbps; the audible band (up to 12 kHz) is the same.
+  - **In:** libopus decodes the mic straight to 16 kHz, so there is no separate resampler. Every chunk to Live is 640 bytes.
+  - **Inbound has no jitter buffer, PLC or FEC,** as aiortc's audio path had none for Live. FEC is noted in PORT_PLAN.md as a possible gain on lossy networks.
+- AMI-60: pion runs with the RTCP sender and receiver report interceptors only (no NACK, TWCC or stats for a 1:1 audio call), and registers only Opus and the `mid` header extension. So the answer has no `ssrc-audio-level`, which aiortc computed for every packet and nothing uses.
+- AMI-60: the answer is sent after ICE gathering completes, with every candidate in the SDP, as aiortc does. The server never trickles `ice` to the browser; the browser's trickled candidates are added as before.
+- AMI-60: the Go fake Live (`internal/live/fakelive`) ports `tests/load/fake_live.py` line for line.
+  - It charges the client side what google.golang.org/genai costs: each send and receive goes through the SDK's own steps (struct → JSON → map → converted map → JSON, and back into `LiveServerMessage`, which base64-decodes the audio).
+  - The SDK's converters are unexported, so a map rebuild stands in for them.
+  - As in the Python fake, there is no socket, TLS or websocket framing.
+- AMI-60: the Go load server's `lag_ms` is the overshoot of a 100 ms sleep, sampled ten times a second (the scheduler and timer delay). Go has no single event loop, so this replaces the asyncio loop lag the harness judges. The other probe keys are the same; Go's GC pause replaces the per-generation `gc_ms`.
+- AMI-60: in phase 1, `LIVE_MODE=vertex` refuses to start unless `ALLOW_REAL_MODEL_CALLS=1` is set, whatever `LM_FAKE` says. Only the owner's one real test may connect it (CLAUDE.md rule 8). Its tests run against a local fake websocket server.
+- AMI-60: the dev room's bank and page are embedded in the binary (copies of `backend/samples/general-bank-v2.json` and `backend/app/static/dev.html`).
+  - Its interview is the Python fake LM's script on that bank.
+  - Its `report` event carries a placeholder report until the Brain is ported (phase 4).
+- AMI-60: Go and Python are compared with QA's harness unchanged, on interleaved runs (Python, Go, Go, Python), with a fresh server and 300 s per level. The metric is the server's CPU time from `/proc/<pid>/stat` per interview-minute.
+- AMI-60: the e2-micro estimate uses `bin/cpucap`, not Docker.
+  - Docker Desktop's engine was unreachable on this machine: its backend logged `connect tcp 192.168.65.7:2375: no route to host` from start-up on.
+  - The cpu cgroup controller isn't delegated to the user, and there is no sudo.
+  - `cpucap` applies cpu.max's rule from user space: 25 ms of CPU, all threads, per 100 ms period, then SIGSTOP until the next period. The server is pinned to 2 CPUs with GOMAXPROCS=2, as the e2-micro's 2 vCPUs with 0.25 vCPU sustained.
+- AMI-60 (owner's request, 2026-11-03): the Go code follows the golang-pro skill.
+  - **Linting:** golangci-lint v2 with `backend-go/.golangci.yml` (the standard set plus revive's doc and naming rules, errorlint, gocritic, misspell, bodyclose, noctx) reports 0 issues.
+  - **Errors:** every ignored error is either checked or carries a one-line reason.
+  - **Lifetimes:** every blocking send selects on the session's end (`Call.End`), so no goroutine outlives an interview.
+  - **No reflection:** the fake's `LOAD_*` settings are read from an explicit table.
+  - **Tests:** table-driven with subtests, five fuzz targets and seven benchmarks; coverage is 83.6%, and 82% or more in every `internal/` package.
+  - **Where it doesn't apply:**
+    - The `live.Session` methods take no context, as `genai.Session` takes none; `Close` unblocks `Receive`.
+    - The media constants (20 ms frames, the 150 ms playback tail, 48 kbps) stay constants, as in `rtc.py`.
+    - The skill's "before committing" steps run, but nothing is committed (ticket rule).
+- AMI-61 legal pages (2026-11-03): `/privacy` and `/terms` are public.
+  - They use the account header with a 680 px reading column and the shared `LegalDoc` component: title, "Effective 2026-11-03", a one-line summary, then sections, ending with a link to the other page and the contact address. No cards and no new colours.
+  - The profile gate leaves both pages alone.
+- AMI-61 links: `LegalLinks` shows "Privacy notice · Terms".
+  - It appears under the sign-in form, on Forgot password, and at the bottom of the app sidebar (in the phone sheet too).
+  - Set password shows "By continuing you agree to the Terms and Privacy notice."
+  - Create account shows the same line ("By creating an account…"), since that is also where an account is made.
+- AMI-61 facts the ticket didn't list, taken from the code so the notice is complete:
+  - Google Fonts serves the typeface (`app.html`), so Google's font servers see the IP address.
+  - The browser contacts Google's public STUN server during a call (the AMI-53/54 production ICE default).
+  - The server records each request's IP address (`[http]`). The browser's diagnostic log records the browser and IP address, and it holds the interviewer's on-screen lines, cut to 80 characters (AMI-56), but never what the user said.
+  - The password goes only to Supabase and never reaches our server.
+- AMI-61 left out as unconfirmed: lawful bases, safeguards for transfers to the US, how Google keeps Vertex AI data (marked unverified in PRODUCT.md), and a "we don't sell your data" line. These are for the owner and a lawyer to add. The governing law stays as a visible "[to be confirmed by the owner]".
+- AMI-61 review (2026-11-03): the Supabase database is in Australia (ap-southeast-2, Sydney), as the Manager found from its IP range, not in the US. The privacy notice now says so under "Who processes it". The location line now reads: stored and processed in the United States (our server and Google's AI models) and Australia (our database), passing through Cloudflare's global network.
+

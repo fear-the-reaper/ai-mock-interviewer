@@ -117,4 +117,11 @@ describe('/forgot-password', () => {
 		await waitFor(() => expect(h.reset).toHaveBeenCalledTimes(2));
 		expect(document.body.textContent).not.toContain('Failed to fetch');
 	});
+
+	test('AMI-61: links the Privacy notice and Terms', () => {
+		render(Page);
+		const links = screen.getByTestId('legal-links');
+		expect(links.querySelector('a[href="/privacy"]')).not.toBeNull();
+		expect(links.querySelector('a[href="/terms"]')).not.toBeNull();
+	});
 });

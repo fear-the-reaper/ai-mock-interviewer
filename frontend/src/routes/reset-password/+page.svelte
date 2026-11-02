@@ -21,6 +21,7 @@
 	} from '../../lib/recovery';
 	import Spinner from '../../lib/components/Spinner.svelte';
 	import PageHead from '../../lib/components/PageHead.svelte';
+	import LegalLinks from '../../lib/components/LegalLinks.svelte';
 
 	/** How long "Password updated" shows before going on to the app. */
 	const DONE_MS = 1200;
@@ -199,6 +200,7 @@
 					{#if busy}<Spinner />{/if}
 					{busy ? 'Updating…' : 'Update password'}
 				</button>
+				<LegalLinks agree="By continuing" />
 			</form>
 		{/if}
 	</section>

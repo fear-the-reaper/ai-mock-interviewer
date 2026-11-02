@@ -16,6 +16,7 @@
 	import ProfileFields from '../../lib/components/ProfileFields.svelte';
 	import Spinner from '../../lib/components/Spinner.svelte';
 	import PageHead from '../../lib/components/PageHead.svelte';
+	import LegalLinks from '../../lib/components/LegalLinks.svelte';
 
 	let mode: 'in' | 'up' = $state(page.url.searchParams.get('mode') === 'signup' ? 'up' : 'in');
 	let profile: ProfileValues = $state({
@@ -222,6 +223,11 @@
 					: 'Create account'}
 		</button>
 	</form>
+	{#if mode === 'up'}
+		<LegalLinks agree="By creating an account" />
+	{:else}
+		<LegalLinks />
+	{/if}
 </section>
 
 <style>

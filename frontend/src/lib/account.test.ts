@@ -81,7 +81,14 @@ describe('profile gate', () => {
 		expect(profileGateTarget('missing', '/interviews/new')).toBe(
 			'/profile/complete?next=%2Finterviews%2Fnew'
 		);
-		for (const p of ['/login', '/signup/check-email', '/auth/confirmed', '/profile/complete'])
+		for (const p of [
+			'/login',
+			'/signup/check-email',
+			'/auth/confirmed',
+			'/profile/complete',
+			'/privacy',
+			'/terms'
+		])
 			expect(profileGateTarget('missing', p)).toBeNull();
 		for (const s of ['ok', 'created', 'unavailable', 'signed-out'] as const)
 			expect(profileGateTarget(s, '/')).toBeNull();

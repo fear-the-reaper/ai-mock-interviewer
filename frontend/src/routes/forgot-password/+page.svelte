@@ -16,6 +16,7 @@
 	} from '../../lib/recovery';
 	import Spinner from '../../lib/components/Spinner.svelte';
 	import PageHead from '../../lib/components/PageHead.svelte';
+	import LegalLinks from '../../lib/components/LegalLinks.svelte';
 
 	let email = $state(page.url.searchParams.get('email') ?? '');
 	let fieldError = $state('');
@@ -118,6 +119,7 @@
 		</button>
 	</form>
 	<a class="back" href={resolve('/login')} data-testid="back-to-sign-in">Back to sign in</a>
+	<LegalLinks />
 </section>
 
 <style>

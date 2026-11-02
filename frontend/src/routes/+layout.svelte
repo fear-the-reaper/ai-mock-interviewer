@@ -7,6 +7,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { session, startAuthListener } from '../lib/auth';
 	import { clientLog, startClientLog } from '../lib/clientlog';
+	import LegalLinks from '../lib/components/LegalLinks.svelte';
 	import { supabase } from '../lib/supabase';
 	import { ensureProfile, profileGateTarget } from '../lib/account';
 
@@ -37,10 +38,15 @@
 		'/auth/confirmed',
 		'/profile/complete',
 		'/forgot-password',
-		'/reset-password'
+		'/reset-password',
+		'/privacy',
+		'/terms'
 	]);
+	// The legal pages (AMI-61) are public and use the account header with a wider reading column.
+	const LEGAL = new Set(['/privacy', '/terms']);
 	const bare = $derived(FULL_BLEED.has(page.route.id ?? ''));
 	const account = $derived(ACCOUNT.has(page.route.id ?? ''));
+	const legal = $derived(LEGAL.has(page.route.id ?? ''));
 
 	// Profile gate (docs/wave10-product.md §1): once per signed-in user, make sure a profile row
 	// exists (created from sign-up metadata when possible); otherwise send them to the one-time
@@ -146,7 +152,7 @@
 			{@render logo()}
 			{#if $session}<span class="who">{userName}</span>{/if}
 		</header>
-		<main class="account-main">{@render children()}</main>
+		<main class="account-main" class:legal>{@render children()}</main>
 	</div>
 {:else}
 	<div class="shell">
@@ -169,6 +175,7 @@
 				>
 			{/each}
 			<div class="grow"></div>
+			<div class="sidebar-legal"><LegalLinks /></div>
 			{#if $session}
 				<details class="user">
 					<summary>
@@ -407,12 +414,22 @@
 		margin: 0 auto;
 		padding: 56px 16px 64px;
 	}
+	.account-main.legal {
+		max-width: 680px;
+		padding-top: 40px;
+	}
+	.sidebar-legal {
+		padding: 8px;
+	}
 	@media (min-width: 860px) {
 		.account-head {
 			padding: 0 32px;
 		}
 		.account-main {
 			padding-top: 12vh;
+		}
+		.account-main.legal {
+			padding-top: 64px;
 		}
 	}
 </style>
