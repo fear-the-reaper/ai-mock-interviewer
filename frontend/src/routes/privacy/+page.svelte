@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Privacy notice (AMI-61). Public: no sign-in. Every fact comes from PRODUCT.md ("Accounts and
 	// data") or the code; change it only when they change. A draft for the owner's lawyer to review.
 	import { resolve } from '$app/paths';
 	import LegalDoc from '../../lib/components/LegalDoc.svelte';
 </script>
 
-<svelte:head><title>Privacy notice · AMI</title></svelte:head>
+<svelte:head><title>{pageTitle('Privacy notice')}</title></svelte:head>
 
 <LegalDoc
 	title="Privacy notice"

@@ -1,6 +1,9 @@
 // The pill filter row on Interviews and Questions (docs/design/redesign.md): All · Yours ·
 // Starter · then every tag by count. One pill is selected at a time; a tag pill on a row selects
 // the same filter, and clicking it again returns to All. `?tag=` opens a page already filtered.
+// Pills read the friendly label for the interview tags (tags.ts); filters keep the raw tag.
+
+import { tagLabel } from './tags';
 
 export interface Filterable {
 	tags: string[];
@@ -36,7 +39,8 @@ export function filterOptions(rows: Filterable[], opts: { yours?: boolean } = {}
 	if (opts.yours)
 		out.push({ id: 'yours', label: 'Yours', count: rows.filter((r) => !r.shared).length });
 	out.push({ id: 'starter', label: 'Starter', count: rows.filter((r) => r.shared).length });
-	for (const { tag, count } of tagCounts(rows)) out.push({ id: tagFilter(tag), label: tag, count });
+	for (const { tag, count } of tagCounts(rows))
+		out.push({ id: tagFilter(tag), label: tagLabel(tag), count });
 	return out;
 }
 

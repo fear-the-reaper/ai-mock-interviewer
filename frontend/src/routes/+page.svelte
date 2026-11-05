@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '../lib/brand';
 	// Home: signed in, the app opens on Interviews; signed out, on sign-in. An invite or reset
 	// link that lands here (the Site URL, as the default invite email does) goes on to
 	// /reset-password with its parameters, so the user sets a password first (AMI-54).
@@ -22,4 +23,4 @@
 	});
 </script>
 
-<svelte:head><title>Mock Interviewer</title></svelte:head>
+<svelte:head><title>{APP_NAME}</title></svelte:head>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -122,7 +123,7 @@
 	}
 </script>
 
-<svelte:head><title>{mode === 'in' ? 'Sign in' : 'Create account'}</title></svelte:head>
+<svelte:head><title>{pageTitle(mode === 'in' ? 'Sign in' : 'Create account')}</title></svelte:head>
 
 <PageHead
 	title={mode === 'in' ? 'Sign in' : 'Create your account'}

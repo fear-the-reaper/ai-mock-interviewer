@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Questions (docs/design/prototype/Questions.dc.html): the library, filtered by the pill row
 	// (All · Starter · tags; `?tag=` opens it filtered), searchable, each row expanding to its key
 	// points and actions. New question opens an inline composer; Import JSON takes a file.
@@ -26,6 +27,7 @@
 	import { ownFirst } from '../../lib/starters';
 	import { parseJsonFile } from '../../lib/validate';
 	import QuestionForm from '../../lib/builder/QuestionForm.svelte';
+	import { tagLabel } from '../../lib/tags';
 	import PageHead from '../../lib/components/PageHead.svelte';
 	import FilterBar from '../../lib/components/FilterBar.svelte';
 	import Spinner from '../../lib/components/Spinner.svelte';
@@ -181,7 +183,7 @@
 	}
 </script>
 
-<svelte:head><title>Questions</title></svelte:head>
+<svelte:head><title>{pageTitle('Questions')}</title></svelte:head>
 
 <div class="page">
 	<PageHead
@@ -252,7 +254,7 @@
 		{:else if shown.length === 0}
 			<p class="note pad" data-testid="filter-empty">
 				{selectedTag && !search
-					? `No questions here are tagged ${selectedTag}.`
+					? `No questions here are tagged ${tagLabel(selectedTag)}.`
 					: 'No questions match.'}
 			</p>
 		{:else}
@@ -292,10 +294,10 @@
 												class="pill sm"
 												aria-pressed={filter === tagFilter(t)}
 												aria-label={filter === tagFilter(t)
-													? `Stop filtering by ${t}`
-													: `Show questions tagged ${t}`}
+													? `Stop filtering by ${tagLabel(t)}`
+													: `Show questions tagged ${tagLabel(t)}`}
 												onclick={() => (filter = toggleTag(filter, t))}
-												data-testid="row-tag">{t}</button
+												data-testid="row-tag">{tagLabel(t)}</button
 											>
 										{/each}
 									</span>

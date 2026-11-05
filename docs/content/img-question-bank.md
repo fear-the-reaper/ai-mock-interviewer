@@ -4,6 +4,8 @@
 
 **What it becomes.** Migration 0007 adds the questions below as **starters**: shared, read-only, and editable after "Duplicate to edit". It also adds six **IMG residency** interviews on the "Residency interview" rubric. The existing interview "Residency for international medical graduates" (0006) is unchanged. Every question carries `residency` and `img`, plus one or two theme tags. Key points are private, never shown or hinted to the candidate.
 
+**Interview types (AMI-64).** Migration 0008 appends an interview-type tag (`pd-interview`, `resident-interview`, `faculty-interview`, `chair-interview`) to these starters. The tags below are as this migration seeded them; the classification is in `docs/content/interview-types.md`.
+
 ## Counts
 
 | | Items |

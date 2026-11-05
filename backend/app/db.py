@@ -37,6 +37,16 @@ class Db:
     def __init__(self, client: Any) -> None:  # Any: real AsyncClient or the test fake
         self.c = client
 
+    # ---- questions to ask (AMI-64) -----------------------------------------------
+    async def list_ask_questions(self, *, who: str | None = None) -> list[Row]:
+        """The read-only questions a candidate can ask (migration 0008), in curated order (id),
+        optionally those for one interview type. Not per user: every signed-in user sees all."""
+        query = self.c.table("ask_questions").select("id,text,who")
+        if who:
+            query = query.contains("who", [who])
+        r = await query.order("id").limit(MAX_LIMIT).execute()
+        return list(r.data)
+
     # ---- rubrics ---------------------------------------------------------------
     async def list_rubrics(self, owner_id: str, *, limit: int = DEFAULT_LIMIT) -> list[Row]:
         r = (

@@ -52,6 +52,24 @@ describe('loadSessionMeta', () => {
 		expect(s.bank_snapshot.title).toBe('General interview');
 		expect(s.interview_id).toBe(7);
 		expect(s.persona).toBe('Maya.');
+		expect(s.tags).toEqual([]); // older snapshots have none
+	});
+
+	test('AMI-64: the snapshot’s tags come through, so the report knows the interview type', async () => {
+		const { loadSession } = await import('./sessions');
+		const get = vi.fn(async () => ({
+			id: 's2',
+			status: 'COMPLETE',
+			started_at: 'a',
+			ended_at: 'b',
+			interview_id: 10,
+			interview_snapshot: { title: 'T', tags: ['residency', 'chair-interview', 7] },
+			rubric_snapshot: { title: 'R', criteria: [] }
+		}));
+		expect((await loadSession('s2', { get } as never)).tags).toEqual([
+			'residency',
+			'chair-interview'
+		]);
 	});
 
 	test('never throws: auth or network errors give the default', async () => {

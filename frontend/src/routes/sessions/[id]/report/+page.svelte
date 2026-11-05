@@ -1,21 +1,21 @@
 <script lang="ts">
+	import { pageTitle } from '../../../../lib/brand';
 	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { api, ApiError } from '../../../../lib/api';
-	import { loadSession } from '../../../../lib/sessions';
+	import { loadSession, type SessionPage } from '../../../../lib/sessions';
 	import { library, type ProgressPoint } from '../../../../lib/library';
 	import { requireAuth } from '../../../../lib/guard';
 	import { fmtScore, sortByPosition, statusCopy } from '../../../../lib/report';
 	import ReportView from '../../../../lib/components/ReportView.svelte';
+	import { interviewType } from '../../../../lib/tags';
 	import QuestionCard from '../../../../lib/components/QuestionCard.svelte';
 	import PageHead from '../../../../lib/components/PageHead.svelte';
-	import type { InterviewRow, QuestionResult, Report } from '../../../../lib/types';
+	import type { QuestionResult, Report } from '../../../../lib/types';
 
 	const id = $derived(page.params.id ?? '');
-	let interview = $state<(InterviewRow & { interview_id: number | null; persona: string }) | null>(
-		null
-	);
+	let interview = $state<SessionPage | null>(null);
 	let report: Report | null = $state(null);
 	let partial: QuestionResult[] = $state([]);
 	let progress: ProgressPoint[] = $state([]);
@@ -73,8 +73,17 @@
 	});
 </script>
 
+<svelte:head><title>{pageTitle('Report')}</title></svelte:head>
+
 {#if phase === 'ready' && interview && report}
-	<ReportView {interview} {report} {progress} {againHref} persona={interview.persona} />
+	<ReportView
+		{interview}
+		{report}
+		{progress}
+		{againHref}
+		persona={interview.persona}
+		askType={interviewType(interview.tags)}
+	/>
 {:else}
 	<div class="page report">
 		{#if phase === 'loading'}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../../lib/brand';
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -56,7 +57,7 @@
 	});
 </script>
 
-<svelte:head><title>Check your email</title></svelte:head>
+<svelte:head><title>{pageTitle('Check your email')}</title></svelte:head>
 
 <PageHead title="Check your email" lede="One link stands between you and your first interview." />
 

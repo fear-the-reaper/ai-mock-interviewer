@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import ReportView from './ReportView.svelte';
 import type { InterviewRow, Report } from '../types';
@@ -259,5 +259,24 @@ describe('ReportView', () => {
 		await fireEvent.click(cards[1].querySelector('button')!);
 		expect(screen.getByTestId('ungraded-flag')).toBeTruthy();
 		expect(cards[1].textContent).toContain('Follow-up asked: “What did you do next?”');
+	});
+
+	test('AMI-64: a typed interview’s report ends with the questions to ask; others have none', async () => {
+		const { library } = await import('../library');
+		const spy = vi
+			.spyOn(library, 'listAskQuestions')
+			.mockResolvedValue([
+				{ id: 1, text: 'What do residents do outside work?', who: ['resident-interview'] }
+			]);
+		const { unmount } = render(ReportView, { interview, report, askType: 'resident-interview' });
+		const box = await screen.findByTestId('ask-questions');
+		expect(spy).toHaveBeenCalledWith('resident-interview');
+		expect(box.textContent).toContain('Questions you could ask the residents');
+		unmount();
+		spy.mockClear();
+		render(ReportView, { interview, report });
+		expect(screen.queryByTestId('report-ask')).toBeNull();
+		expect(spy).not.toHaveBeenCalled();
+		spy.mockRestore();
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../../lib/brand';
 	// Dev-only: /dev/room-preview?state=prejoin|opening|speaking|listening|thinking|followup|
 	//   feedback|cancelled|busy[&persona=<text>][&debug=1]. The real room with fake services; no
 	//   network, no microphone. `persona` replaces Maya's (e.g. "Dr. Helen Okafor, …").
@@ -23,7 +24,7 @@
 		: 'listening';
 </script>
 
-<svelte:head><title>Room preview · {state}</title></svelte:head>
+<svelte:head><title>{pageTitle(`Room preview · ${state}`)}</title></svelte:head>
 
 <MeetingRoom
 	sessionId="preview"

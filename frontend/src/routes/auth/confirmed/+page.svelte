@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../../lib/brand';
 	// Landing page of the confirmation email. supabase-js reads the tokens from the URL on start;
 	// we wait for the session, create the profile row from the sign-up metadata, then go home.
 	import { onMount } from 'svelte';
@@ -52,7 +53,7 @@
 	});
 </script>
 
-<svelte:head><title>Confirming your email</title></svelte:head>
+<svelte:head><title>{pageTitle('Confirming your email')}</title></svelte:head>
 
 <section class="confirm" data-testid="auth-confirmed">
 	{#if error}

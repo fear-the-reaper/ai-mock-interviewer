@@ -37,7 +37,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 # Production serves no interactive API docs (the frontend is the only client).
 _docs = not is_production(_settings)
 app = FastAPI(
-    title="AI Mock Interviewer",
+    title="AMI",
     lifespan=lifespan,
     docs_url="/docs" if _docs else None,
     redoc_url="/redoc" if _docs else None,

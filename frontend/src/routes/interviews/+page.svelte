@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Interviews (docs/design/prototype/Interviews.dc.html): the pill filter row, the table and
 	// Recent sessions. A tag pill on a row filters the page by that tag; `?tag=` opens it filtered.
 	import { onMount } from 'svelte';
@@ -19,6 +20,13 @@
 		tagFilter,
 		toggleTag
 	} from '../../lib/filters';
+	import {
+		splitTemplate,
+		tagLabel,
+		TEMPLATE_LEDE,
+		TEMPLATE_TAG,
+		TEMPLATE_TITLE
+	} from '../../lib/tags';
 	import PageHead from '../../lib/components/PageHead.svelte';
 	import FilterBar from '../../lib/components/FilterBar.svelte';
 	import InterviewHistory from '../../lib/components/InterviewHistory.svelte';
@@ -33,6 +41,9 @@
 	const shown = $derived(
 		applyFilter(interviews, filter, search, (i) => `${i.title} ${i.interviewer_persona}`)
 	);
+	// The IMG Residency Template (AMI-64) is one group at the top, in type order; its four
+	// interviews don't appear again in the list below.
+	const groups = $derived(splitTemplate(shown));
 	const selectedTag = $derived(filterTag(filter));
 
 	const count = (i: InterviewRow) => i.question_count ?? i.question_ids.length;
@@ -51,7 +62,57 @@
 	});
 </script>
 
-<svelte:head><title>Interviews</title></svelte:head>
+<svelte:head><title>{pageTitle('Interviews')}</title></svelte:head>
+
+{#snippet row(i: InterviewRow, inGroup: boolean)}
+	<div class="row pill-row" role="row" data-testid="interview-row">
+		<span class="cell main" role="cell">
+			<span class="name">
+				<a
+					class="stretch title"
+					href={resolve('/interviews/[id]', { id: String(i.id) })}
+					data-testid="interview-link">{i.title}</a
+				>
+				{#if i.shared}<span class="starter" data-testid="starter-badge">Starter</span>{/if}
+			</span>
+			<span class="meta">
+				{#each i.tags.filter((t) => !(inGroup && t === TEMPLATE_TAG)) as t (t)}
+					<button
+						type="button"
+						class="pill sm"
+						aria-pressed={filter === tagFilter(t)}
+						aria-label={filter === tagFilter(t)
+							? `Stop filtering by ${tagLabel(t)}`
+							: `Show interviews tagged ${tagLabel(t)}`}
+						onclick={() => (filter = toggleTag(filter, t))}
+						data-testid="row-tag">{tagLabel(t)}</button
+					>
+				{/each}
+				{#if i.interviewer_persona}<span class="persona">{personaLead(i.interviewer_persona)}</span
+					>{/if}
+			</span>
+			<span class="mobile-nums"
+				>{count(i)} questions · {i.attempts ?? 0}
+				{(i.attempts ?? 0) === 1 ? 'attempt' : 'attempts'} · best {best(i)}</span
+			>
+		</span>
+		<span class="cell n" role="cell">{count(i)}</span>
+		<span class="cell n" role="cell">{i.attempts ?? 0}</span>
+		<span class="cell n score" class:none={best(i) === '–'} role="cell">{best(i)}</span>
+		<svg
+			class="chev"
+			width="16"
+			height="16"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg
+		>
+	</div>
+{/snippet}
 
 <div class="page">
 	<PageHead
@@ -99,60 +160,28 @@
 		{:else if shown.length === 0}
 			<p class="note pad" data-testid="filter-empty">
 				{selectedTag && !search
-					? `No interviews here are tagged ${selectedTag}.`
+					? `No interviews here are tagged ${tagLabel(selectedTag)}.`
 					: 'No interviews match.'}
 			</p>
 		{:else}
-			{#each shown as i (i.id)}
-				<div class="row pill-row" role="row" data-testid="interview-row">
-					<span class="cell main" role="cell">
-						<span class="name">
-							<a
-								class="stretch title"
-								href={resolve('/interviews/[id]', { id: String(i.id) })}
-								data-testid="interview-link">{i.title}</a
-							>
-							{#if i.shared}<span class="starter" data-testid="starter-badge">Starter</span>{/if}
-						</span>
-						<span class="meta">
-							{#each i.tags as t (t)}
-								<button
-									type="button"
-									class="pill sm"
-									aria-pressed={filter === tagFilter(t)}
-									aria-label={filter === tagFilter(t)
-										? `Stop filtering by ${t}`
-										: `Show interviews tagged ${t}`}
-									onclick={() => (filter = toggleTag(filter, t))}
-									data-testid="row-tag">{t}</button
-								>
-							{/each}
-							{#if i.interviewer_persona}<span class="persona"
-									>{personaLead(i.interviewer_persona)}</span
-								>{/if}
-						</span>
-						<span class="mobile-nums"
-							>{count(i)} questions · {i.attempts ?? 0}
-							{(i.attempts ?? 0) === 1 ? 'attempt' : 'attempts'} · best {best(i)}</span
-						>
-					</span>
-					<span class="cell n" role="cell">{count(i)}</span>
-					<span class="cell n" role="cell">{i.attempts ?? 0}</span>
-					<span class="cell n score" class:none={best(i) === '–'} role="cell">{best(i)}</span>
-					<svg
-						class="chev"
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg
-					>
+			{#if groups.template.length}
+				<div
+					class="group"
+					role="rowgroup"
+					aria-labelledby="template-h"
+					data-testid="template-group"
+				>
+					<div class="group-head">
+						<h2 id="template-h">{TEMPLATE_TITLE}</h2>
+						<p>{TEMPLATE_LEDE}</p>
+					</div>
+					{#each groups.template as i (i.id)}{@render row(i, true)}{/each}
 				</div>
-			{/each}
+				{#if groups.rest.length}
+					<div class="group-head rest"><h2>Other interviews</h2></div>
+				{/if}
+			{/if}
+			{#each groups.rest as i (i.id)}{@render row(i, false)}{/each}
 		{/if}
 	</div>
 
@@ -251,6 +280,27 @@
 	}
 	.pad {
 		padding: 20px 12px;
+	}
+	/* the IMG Residency Template (AMI-64): a heading and a line above its four rows */
+	.group-head {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 20px 12px 10px;
+		border-bottom: 1px solid var(--line);
+	}
+	.group-head h2 {
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.group-head p {
+		font-size: 13px;
+		color: var(--sec);
+	}
+	.group-head.rest h2 {
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--sec);
 	}
 	@media (min-width: 720px) {
 		.row {

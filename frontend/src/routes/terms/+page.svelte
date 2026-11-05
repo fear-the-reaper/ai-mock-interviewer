@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Terms of use (AMI-61). Public: no sign-in. Short and plain; the governing law stays visibly
 	// open until the owner confirms it. A draft for the owner's lawyer to review.
 	import { resolve } from '$app/paths';
 	import LegalDoc from '../../lib/components/LegalDoc.svelte';
 </script>
 
-<svelte:head><title>Terms of use · AMI</title></svelte:head>
+<svelte:head><title>{pageTitle('Terms of use')}</title></svelte:head>
 
 <LegalDoc
 	title="Terms of use"

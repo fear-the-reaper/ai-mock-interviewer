@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../../lib/brand';
 	// An interview's page is its editor (docs/design/prototype/Editor.dc.html) with Start session.
 	// Starter interviews are read-only: Duplicate to edit, or start one as it is.
 	import { onMount } from 'svelte';
@@ -16,6 +17,8 @@
 	import { nameProblem, saveFullName } from '../../../lib/profile';
 	import InterviewBuilder from '../../../lib/builder/InterviewBuilder.svelte';
 	import Spinner from '../../../lib/components/Spinner.svelte';
+	import AskQuestions from '../../../lib/components/AskQuestions.svelte';
+	import { interviewType } from '../../../lib/tags';
 
 	const id = $derived(page.params.id ?? '');
 	let interview = $state<InterviewDetail | null>(null);
@@ -108,7 +111,7 @@
 	}
 </script>
 
-<svelte:head><title>{interview?.title ?? 'Interview'}</title></svelte:head>
+<svelte:head><title>{pageTitle(interview?.title ?? 'Interview')}</title></svelte:head>
 
 <div class="page narrow">
 	{#if loadError}
@@ -185,12 +188,20 @@
 						{/if}
 					{/snippet}
 				</InterviewBuilder>
+				<!-- AMI-64: questions the candidate could ask, for an interview with a type tag -->
+				{@const askType = interviewType(interview.tags)}
+				{#if askType}
+					<div class="ask-wrap"><AskQuestions type={askType} /></div>
+				{/if}
 			{/key}
 		</div>
 	{/if}
 </div>
 
 <style>
+	.ask-wrap {
+		margin-top: 32px;
+	}
 	.start-issue {
 		display: flex;
 		flex-direction: column;

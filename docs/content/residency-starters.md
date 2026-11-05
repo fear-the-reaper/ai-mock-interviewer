@@ -7,6 +7,8 @@ Owner's choices:
 
 These are seeded as **starters**: shared with every user, read-only, and editable after "Duplicate to edit". They use the same format as "General interview": an interview has a title, persona, tags, rubric and ordered questions. A question has text, tags and private key points; the key points are never shown or hinted to the candidate.
 
+**Interview types (AMI-64).** Migration 0008 appends an interview-type tag (`pd-interview`, `resident-interview`, `faculty-interview`, `chair-interview`) to these starters. The tags below are as this migration seeded them; the classification is in `docs/content/interview-types.md`.
+
 Every interview uses one rubric, **Residency interview**. All questions carry the tag `residency`.
 
 ## Rubric: Residency interview

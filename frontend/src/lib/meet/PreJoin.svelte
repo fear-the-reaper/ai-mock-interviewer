@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '../brand';
 	// Before you start (docs/design/redesign.md): check the mic, camera and speaker. The camera
 	// preview sits where the self-view will be in the room. Nothing connects until Start.
 	import { resolve } from '$app/paths';
@@ -76,8 +77,8 @@
 <div class="prejoin" data-testid="prejoin">
 	<header class="head">
 		<a class="logo" href={resolve('/interviews')}>
-			<span class="mark" aria-hidden="true">M</span>
-			<span class="product">Mock Interviewer</span>
+			<span class="mark" aria-hidden="true">A</span>
+			<span class="product">{APP_NAME}</span>
 		</a>
 		{#if userName}<span class="who">{userName}</span>{/if}
 	</header>

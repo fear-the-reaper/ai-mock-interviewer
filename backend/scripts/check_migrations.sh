@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Apply every migration to a throwaway local Postgres (no network, no Supabase project): Supabase
 # stand-ins, 0001 and 0002, seed data shaped like the project, then 0003 in one transaction, 0004
-# twice (idempotent), legacy sessions and 0005 twice, 0006 and 0007 twice each (the second run must insert
-# nothing) and its checks, then the RLS / constraint / cascade checks. Needs the PostgreSQL server
+# twice (idempotent), legacy sessions and 0005 twice, 0006, 0007 and 0008 twice each (the second run must
+# change nothing) and their checks, then the RLS / constraint / cascade checks. Needs the PostgreSQL server
 # binaries (initdb, pg_ctl).
 # Usage: backend/scripts/check_migrations.sh   (prints the checks; exit 1 if a migration fails)
 set -euo pipefail
@@ -54,5 +54,17 @@ second="$(counts)"
 echo "0007: before: $before; after the first run: $first; after the second: $second"
 [ "$first" = "$second" ] || { echo "0007 is not idempotent"; exit 1; }
 run -f "$here/supabase/tests/40_checks_0007.sql"
+# AMI-64: 0008 twice; it also appends tags, so the signature adds the tag totals and ask_questions.
+counts8() {
+  psql -h 127.0.0.1 -p $port -U postgres -d t -At -c "select '$(counts)' || ', ' || (select sum(cardinality(tags)) from public.questions) || ' question tags, ' || (select sum(cardinality(tags)) from public.interviews) || ' interview tags, ' || (select count(*) from public.ask_questions) || ' ask_questions'"
+}
+before="$(counts)"
+run -1 -f "$here/supabase/migrations/0008_interview_types.sql" >/dev/null
+first="$(counts8)"
+run -1 -f "$here/supabase/migrations/0008_interview_types.sql" >/dev/null  # idempotent
+second="$(counts8)"
+echo "0008: before: $before; after the first run: $first; after the second: $second"
+[ "$first" = "$second" ] || { echo "0008 is not idempotent"; exit 1; }
+run -f "$here/supabase/tests/50_checks_0008.sql"
 psql -h 127.0.0.1 -p $port -U postgres -d t -f "$here/supabase/tests/20_checks_v3.sql" 2>&1 \
   | grep -v '^$' | sed 's/^psql:[^:]*:[0-9]*: //'

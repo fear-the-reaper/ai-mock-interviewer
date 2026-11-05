@@ -1,4 +1,5 @@
 // Pure helpers for the report page (backend does all scoring; these only format and average).
+import { tagLabel } from './tags';
 import type {
 	DeliveryBands,
 	DeliveryMetrics,
@@ -259,7 +260,9 @@ export function deliveryView(r: ReportT): DeliveryItem[] {
 
 /** "Teamwork · targets area 2" for a Practise next row. */
 export function practiseWhy(tags: string[], targets: number | null | undefined): string {
-	const topic = tags[0] ? tags[0].charAt(0).toUpperCase() + tags[0].slice(1) : '';
+	const label = tags[0] ? tagLabel(tags[0]) : '';
+	// friendly labels (AMI-64) as they are; a plain tag gets a capital
+	const topic = label && label === tags[0] ? label.charAt(0).toUpperCase() + label.slice(1) : label;
 	const area = typeof targets === 'number' ? `targets area ${targets + 1}` : '';
 	return [topic, area].filter(Boolean).join(' · ');
 }

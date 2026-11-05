@@ -15,6 +15,13 @@ export interface QuestionRow {
 }
 export type QuestionInput = Pick<QuestionRow, 'question' | 'key_points' | 'tags'>;
 
+/** A question the candidate can ask the interviewer (AMI-64, read-only starter content). */
+export interface AskQuestion {
+	id: number;
+	text: string;
+	who: string[];
+}
+
 export interface InterviewRow {
 	id: number;
 	title: string;
@@ -73,6 +80,8 @@ export function makeLibrary(api: Api = defaultApi) {
 			api.patch<QuestionRow>(`/questions/${id}`, q),
 		deleteQuestion: (id: number) => api.del(`/questions/${id}`),
 		importQuestions: (payload: unknown) => api.post<QuestionRow[]>('/questions/import', payload),
+		listAskQuestions: (who: string) =>
+			api.get<AskQuestion[]>(`/ask-questions?who=${encodeURIComponent(who)}`),
 
 		listInterviews: () => api.get<InterviewRow[]>('/interviews'),
 		getInterview: (id: number | string) =>

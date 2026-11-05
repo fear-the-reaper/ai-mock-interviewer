@@ -4,6 +4,7 @@
 	// library ("Add from library") or are written here ("Add a new question", saved to the library
 	// too); a chosen question is edited in place (own) or copied first (starter). Starter
 	// interviews are read-only with "Duplicate to edit".
+	import { tagLabel } from '../tags';
 	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ApiError, errorText } from '../api';
@@ -76,7 +77,9 @@
 		const q = libSearch.trim().toLowerCase();
 		return q
 			? notChosen.filter(
-					(x) => x.question.toLowerCase().includes(q) || x.tags.some((t) => t.includes(q))
+					(x) =>
+						x.question.toLowerCase().includes(q) ||
+						x.tags.some((t) => t.includes(q) || tagLabel(t).toLowerCase().includes(q))
 				)
 			: notChosen;
 	});
@@ -267,7 +270,8 @@
 				{#if readonly}
 					{#if draft.tags.length}
 						<span class="ro-tags"
-							>Tags {#each draft.tags as t (t)}<span class="pill sm">{t}</span>{/each}</span
+							>Tags {#each draft.tags as t (t)}<span class="pill sm">{tagLabel(t)}</span
+								>{/each}</span
 						>
 					{/if}
 				{:else}
@@ -378,7 +382,7 @@
 										>{q.question}{#if q.shared}<span class="starter">Starter</span>{/if}</span
 									>
 									<span class="lib-meta">
-										{#each q.tags as t (t)}<span class="pill sm">{t}</span>{/each}
+										{#each q.tags as t (t)}<span class="pill sm">{tagLabel(t)}</span>{/each}
 										<span class="lib-add" data-testid="add-question">Add</span>
 									</span>
 								</button>
@@ -461,7 +465,7 @@
 											{#each q.tags as t (t)}
 												<!-- the Questions page, filtered by this tag (a resolve()d path plus a query) -->
 												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-												<a class="pill sm" href={questionsHref(t)}>{t}</a>
+												<a class="pill sm" href={questionsHref(t)}>{tagLabel(t)}</a>
 											{/each}
 										</span>
 									{/if}
@@ -655,8 +659,10 @@
 	}
 	.ro-tags {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 6px;
+		min-width: 0;
 	}
 	.persona,
 	.questions {

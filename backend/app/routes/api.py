@@ -18,6 +18,7 @@ from app.config import get_settings
 from app.db import DEFAULT_LIMIT, MAX_LIMIT, Db, get_db, is_fk_violation, with_shared
 from app.delivery import delivery_summary
 from app.interview_model import (
+    INTERVIEW_TYPES,
     InterviewIn,
     InterviewPatch,
     QuestionIn,
@@ -53,6 +54,7 @@ QuestionsLimitQ = Query(DEFAULT_LIMIT, ge=1, le=QUESTIONS_MAX_LIMIT)
 BeforeQ = Query(None, description="keyset cursor: the created_at / started_at of the last row")
 TagQ = Query(None, max_length=30)
 SearchQ = Query(None, max_length=100)
+WhoQ = Query(None, max_length=30, description="one interview type: " + ", ".join(INTERVIEW_TYPES))
 
 ImportBody = Body(..., description="a list of questions, or an old bank JSON")
 
@@ -302,6 +304,21 @@ async def interview_progress(interview_id: int, user: str = UserDep, db: Db = Db
             }
         )
     return out
+
+
+# ---- questions to ask (AMI-64) ----------------------------------------------------
+@router.get("/ask-questions")
+async def list_ask_questions(
+    user: str = UserDep, db: Db = DbDep, who: str | None = WhoQ
+) -> list[Row]:
+    """The questions a candidate can ask their interviewers, `[{id, text, who}]` in curated
+    order; `who` lists the interview types to ask it in (INTERVIEW_TYPES). `?who=` filters by
+    one type; an unknown type answers 422. Read-only starter content, the same for every user."""
+    if who and who not in INTERVIEW_TYPES:
+        raise HTTPException(422, f"who must be one of: {', '.join(INTERVIEW_TYPES)}")
+    rows = await db.list_ask_questions(who=who or None)
+    log.info("user=%s ask questions who=%s: %d row(s)", user, who or "all", len(rows))
+    return rows
 
 
 # ---- rubrics -------------------------------------------------------------------

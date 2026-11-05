@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Analysis (was History): opens the latest report, which carries the progress across attempts.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -28,7 +29,7 @@
 	});
 </script>
 
-<svelte:head><title>Analysis</title></svelte:head>
+<svelte:head><title>{pageTitle('Analysis')}</title></svelte:head>
 
 <div class="page">
 	<PageHead title="Analysis" lede="Your latest report and how your scores move across attempts." />

@@ -4,6 +4,8 @@
 	// well and say more of · say less of; scores; how you sounded; question by question; practise
 	// next. Parts that need analyze-v4 or the
 	// read-time fields (AMI-43) are left out when a report doesn't have them; no empty headings.
+	import AskQuestions from './AskQuestions.svelte';
+	import type { InterviewType } from '../tags';
 	import { resolve } from '$app/paths';
 	import ScoreBar from './ScoreBar.svelte';
 	import QuestionCard from './QuestionCard.svelte';
@@ -35,7 +37,8 @@
 		report,
 		progress = [],
 		againHref = null,
-		persona = ''
+		persona = '',
+		askType = null
 	}: {
 		interview: InterviewRow;
 		report: Report;
@@ -44,6 +47,8 @@
 		againHref?: string | null;
 		/** The interviewer persona from the session snapshot. */
 		persona?: string;
+		/** The interview's type (AMI-64), for "Questions you could ask the …"; null hides it. */
+		askType?: InterviewType | null;
 	} = $props();
 
 	const sessionId = $derived(report.session_id ?? report.interview_id);
@@ -309,6 +314,13 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+	{/if}
+
+	{#if askType}
+		<!-- AskQuestions draws its own rules -->
+		<section class="part" data-testid="report-ask">
+			<AskQuestions type={askType} />
 		</section>
 	{/if}
 </div>

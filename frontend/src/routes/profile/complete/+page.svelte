@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../../lib/brand';
 	// One-time page for accounts created before full sign-up existed (docs/wave10-product.md §1).
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -63,7 +64,7 @@
 	}
 </script>
 
-<svelte:head><title>Complete your profile</title></svelte:head>
+<svelte:head><title>{pageTitle('Complete your profile')}</title></svelte:head>
 
 <PageHead
 	title="Complete your profile"

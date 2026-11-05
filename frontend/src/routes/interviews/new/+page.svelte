@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../../lib/brand';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -17,7 +18,7 @@
 	}
 </script>
 
-<svelte:head><title>New interview</title></svelte:head>
+<svelte:head><title>{pageTitle('New interview')}</title></svelte:head>
 
 <div class="page narrow">
 	{#if ready}

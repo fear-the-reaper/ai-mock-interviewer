@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Forgot password (AMI-47): ask Supabase for a reset email. The answer always reads the same
 	// whether or not an account exists; Resend waits RESEND_COOLDOWN_S after each send, and the
 	// project's email rate limit gets a plain message (never Supabase's raw text).
@@ -66,7 +67,7 @@
 	});
 </script>
 
-<svelte:head><title>Reset your password</title></svelte:head>
+<svelte:head><title>{pageTitle('Reset your password')}</title></svelte:head>
 
 <PageHead
 	title="Reset your password"

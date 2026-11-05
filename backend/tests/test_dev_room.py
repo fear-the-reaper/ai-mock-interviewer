@@ -31,6 +31,13 @@ def test_dev_page_served_only_when_enabled(client: TestClient) -> None:
     assert b"<script" in r.content and b"/ws/dev" in r.content
 
 
+def test_app_and_dev_room_are_named_ami(client: TestClient) -> None:
+    """AMI-65: the product name is AMI; the old name is gone from the API and the dev room."""
+    assert client.app.title == "AMI"  # type: ignore[attr-defined]
+    page = client.get("/dev").text
+    assert "<h1>AMI, dev room</h1>" in page and "Mock Interviewer" not in page
+
+
 def test_dev_page_absent_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     c = TestClient(_app(monkeypatch, None))
     assert c.get("/dev").status_code == 404

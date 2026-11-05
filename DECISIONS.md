@@ -500,3 +500,49 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
 - AMI-63 filters: the starter library has about 32 tags, so the filter pills wrapped to 7 lines on desktop and pushed the phone list below the fold (the first row at y=739).
   - At 640 px and under, the pills are one row that scrolls sideways, with no fade (no gradients), so the list starts at y=331.
   - Desktop keeps the wrapped pills.
+- AMI-64 tag names (2026-11-05): the four interview types are the tags `pd-interview`, `resident-interview`, `faculty-interview` and `chair-interview`. They are ordinary tags (valid under `private.tags_ok`), so the existing tag filters work, and the `-interview` suffix keeps them apart from theme tags such as `program director`. They are listed in that order in `INTERVIEW_TYPES` (`app/interview_model.py`).
+- AMI-64 classification rule: the sheet gives a "Who" only for the questions to ask, so the types of interview questions are ours (`docs/content/interview-types.md`).
+  - A question gets the types its theme tags map to: PD for motivation, fit, path, career goals, feedback and strengths; residents for stress, teamwork, personal, curveballs and fit; faculty for behavioural, conflict, patient stories, communication, ethics, research and teaching; the chair for leadership, health policy and career goals.
+  - It also gets the type of every starter interview it belongs to, the template's included. `residency`, `img` and the specialty tags map to none.
+  - Interviews are typed by their persona's role: every 0006 and 0007 interview is PD except 0006's ethics stations (faculty).
+  - Result: 241 questions, 106 of them with more than one type. The tags are appended after the existing ones; no text or key points change. The general interview and its questions get none.
+- AMI-64 IMG Residency Template (owner's scope change, 2026-11-05; replaces the three standalone resident, faculty and chair interviews): four new starter interviews make one IMG interview day, in this order:
+  - "IMG Residency Template: PD interview" (Dr. Anita Kapoor, the AMI-62 persona verbatim);
+  - "…: resident interview" (Dr. Samuel Okoye, a PGY-2 who trained abroad);
+  - "…: faculty interview" (Dr. Laura Chen, an attending);
+  - "…: chair interview" (Dr. Robert Hayes, the department chair).
+  - **The program:** all four are at Dr. Kapoor's fictional community program that trains many IMGs, and the other three personas name it.
+  - **Questions:** 6 each from the residency bank, each having the interview's type by its theme tags alone, with no question used twice across the day. The PD interview is the essentials: journey, why this specialty, why our program, red flags, Step 3 (tagged `visa`) and "What questions do you have for us?". It overlaps the AMI-62 PD interviews on purpose.
+  - **Tags and rubric:** `residency`, `img`, `img-residency-template` and the type, on the "Residency interview" rubric.
+  - **Chair swap (owner-approved, 2026-11-05):** chair question 2 is "What will you do differently when you become an attending?" (career-goals, leadership). It replaced "What challenges will this specialty face in the next ten years?", so the chair interview has one "future of healthcare" question instead of three similar ones.
+  - **Order:** they are dated before every other starter, one second apart, so newest-first lists show them last, together and in order. The Interviews page groups them at the top by the tag.
+- AMI-64 separate table: the questions to ask go in their own read-only table, `public.ask_questions (id, text, who text[], created_at)`, not in `questions`. The candidate asks them, so they have no key points and are never graded. They don't belong in the interview builder or the question library.
+  - RLS is on with one select policy `to authenticated`. Insert, update and delete are revoked from `anon` and `authenticated`, and select from `anon`. Only the service role and migrations write the table.
+  - The table is served as `GET /api/ask-questions?who=`. Omitted or empty `who` means all; any value other than the four exact tags returns 422.
+- AMI-64 curation of the questions to ask: the sheet's 112 items (G1 to G112) become 66, in the sheet's order. Typos were fixed ("e..", "jourhal", "learhers", "hon-educational", "surogacy"), wording was normalised, and duplicates and near-duplicates were merged. `who` is the union of the merged items' values.
+  - G75 and G81 were merged into one general question about residents with partners or children, because G81 asks a resident about their own partner.
+  - G71 is kept as a template ("I heard about [something from the tour or presentation]…").
+- AMI-64 ranking exclusion: anything asking how the program will rank the applicant is excluded (NRMP rules). None of the 112 does: G1 ("Would you consider the same program if applying again?") asks about the resident's own choice. The rule is still tested: no question to ask mentions ranking.
+- AMI-64 frontend (2026-11-05), labels: `src/lib/tags.ts` is the one place for the interview types, their labels ("PD interview", "Resident interview", "Faculty interview", "Chair interview", "IMG Residency Template") and the "ask the …" wording.
+  - Every pill shows the label: filter pills, row pills on Interviews and Questions, the builder's pills, and the empty-filter message.
+  - Filters and URLs keep the raw tag.
+  - The builder's library search also matches the labels.
+  - The report's "Practise next" topic uses the label instead of capitalising the raw tag.
+- AMI-64 the template group:
+  - **Placement and order:** on Interviews, the interviews tagged `img-residency-template` form one group at the top, under a heading and the one-line description. They are ordered PD, resident, faculty, chair by their type tag (`splitTemplate`), not by list position.
+  - **Below the group:** an "Other interviews" sub-heading follows only when there is something below.
+  - **Filtering and search:** they apply to both parts. The group shows only while one of its interviews matches.
+  - **Rows:** inside the group, the row leaves out the template's own pill, which the heading already says. Each row keeps its own link and start.
+- AMI-64 "Questions you could ask the …":
+  - **The component:** `AskQuestions` is a collapsed `<details>` with a count, a one-line hint and a plain list.
+  - **Where:** after the editor on the interview page, and as the last section of the report.
+  - **Type:** it takes the interview's type from its tags (the report uses the session snapshot's tags, now on `SessionPage`), using the first type in display order.
+  - **Hidden:** on a failed call or an empty list it shows nothing and writes a `[page]` line to the client log. No type means no call.
+- AMI-64 builder, read-only tags: the "Tags" line wraps (`.ro-tags`). With the longer labels, a template interview's four tags made a 390 px phone scroll sideways.
+- AMI-65 rename (2026-11-05):
+  - The product name lives in `src/lib/brand.ts` (`APP_NAME = 'AMI'`, `pageTitle(page)` → "{Page} · AMI").
+  - The sidebar, the account header and the pre-join header read "AMI" with an "A" mark.
+  - The home page title is "AMI". Every page title goes through `pageTitle`; the room is "Interview room · AMI" and the report, which had no title, is "Report · AMI".
+  - `brand.test.ts` keeps the old name out of `src/` and checks that every route sets its title this way.
+  - Personas are unchanged.
+

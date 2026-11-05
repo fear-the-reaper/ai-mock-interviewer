@@ -25,6 +25,9 @@ MAX_QUESTIONS = 15
 MAX_KEY_POINTS = 8
 MAX_TAGS = 10
 MAX_IMPORT = 100
+# AMI-64: the interview-type tags (docs/content/interview-types.md), in display order. Residency
+# starters carry them as ordinary tags; ask_questions.who holds only these.
+INTERVIEW_TYPES = ("pd-interview", "resident-interview", "faculty-interview", "chair-interview")
 
 DEFAULT_OPENING = (
     "Hi{name_clause}, thanks for joining. I'll be your interviewer today. I'll ask you "

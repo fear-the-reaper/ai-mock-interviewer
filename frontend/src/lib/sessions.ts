@@ -55,12 +55,22 @@ type RawSession = {
 	started_at: string;
 	ended_at: string | null;
 	interview_id?: number | null;
-	interview_snapshot?: { title?: string; interviewer_persona?: string; questions?: unknown[] };
+	interview_snapshot?: {
+		title?: string;
+		interviewer_persona?: string;
+		questions?: unknown[];
+		tags?: unknown;
+	};
 	bank_snapshot?: SessionView['bank_snapshot'];
 	rubric_snapshot: Rubric;
 };
 
-export type SessionPage = SessionView & { interview_id: number | null; persona: string };
+export type SessionPage = SessionView & {
+	interview_id: number | null;
+	persona: string;
+	/** The interview's tags as they were at the start (AMI-64: its interview type). */
+	tags: string[];
+};
 
 /** Normalises a v3 session row (or a pre-v3 interview row) into what the report views read. */
 export function toSessionView(raw: RawSession): SessionPage {
@@ -74,7 +84,10 @@ export function toSessionView(raw: RawSession): SessionPage {
 		rubric_snapshot: raw.rubric_snapshot,
 		bank_snapshot: raw.bank_snapshot ?? { title, closing: '', questions: [] },
 		interview_id: raw.interview_id ?? null,
-		persona: snap?.interviewer_persona ?? ''
+		persona: snap?.interviewer_persona ?? '',
+		tags: Array.isArray(snap?.tags)
+			? (snap.tags as unknown[]).filter((t): t is string => typeof t === 'string')
+			: []
 	};
 }
 

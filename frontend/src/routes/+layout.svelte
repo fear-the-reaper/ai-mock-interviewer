@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '../lib/brand';
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
@@ -113,8 +114,8 @@
 
 {#snippet logo()}
 	<a class="logo" href={resolve('/interviews')}>
-		<span class="mark" aria-hidden="true">M</span>
-		<span class="product">Mock Interviewer</span>
+		<span class="mark" aria-hidden="true">A</span>
+		<span class="product">{APP_NAME}</span>
 	</a>
 {/snippet}
 

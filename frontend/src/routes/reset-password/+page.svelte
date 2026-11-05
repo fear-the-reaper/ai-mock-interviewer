@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Where the reset email's link lands (AMI-47). The link is read once, as the page is created
 	// (before supabase-js clears it), turned into a recovery session, and then removed from the
 	// address bar. Nothing here logs the URL, the code or the tokens.
@@ -109,7 +110,9 @@
 	});
 </script>
 
-<svelte:head><title>{invite ? 'Set your password' : 'Choose a new password'}</title></svelte:head>
+<svelte:head
+	><title>{pageTitle(invite ? 'Set your password' : 'Choose a new password')}</title></svelte:head
+>
 
 {#if phase === 'expired'}
 	<PageHead title="Link expired" />

@@ -115,4 +115,30 @@ describe('/interviews/[id]', () => {
 			rubric_id: 'r'
 		});
 	});
+
+	test('AMI-64: an interview with a type shows the questions to ask; one without shows none', async () => {
+		h.lib.listAskQuestions = vi.fn(async () => [
+			{ id: 1, text: 'What makes a resident thrive here?', who: ['pd-interview'] },
+			{ id: 2, text: 'How is feedback given?', who: ['pd-interview', 'faculty-interview'] }
+		]);
+		h.lib.getInterview.mockResolvedValue({
+			...detail(true),
+			title: 'IMG Residency Template: PD interview',
+			tags: ['residency', 'img', 'img-residency-template', 'pd-interview']
+		});
+		render(Page);
+		const box = await screen.findByTestId('ask-questions');
+		expect(h.lib.listAskQuestions).toHaveBeenCalledWith('pd-interview');
+		expect(box.textContent).toContain('Questions you could ask the program director');
+		expect(screen.getAllByTestId('ask-question')).toHaveLength(2);
+		expect(screen.getByTestId('start-session')).toBeTruthy(); // it still starts normally
+	});
+
+	test('AMI-64: General has no interview type, so no ask list and no call', async () => {
+		h.lib.listAskQuestions = vi.fn(async () => []);
+		render(Page);
+		await screen.findByTestId('persona');
+		expect(h.lib.listAskQuestions).not.toHaveBeenCalled();
+		expect(screen.queryByTestId('ask-questions')).toBeNull();
+	});
 });

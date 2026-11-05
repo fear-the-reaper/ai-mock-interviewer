@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageTitle } from '../../lib/brand';
 	// Rubrics (docs/design/prototype/Rubrics.dc.html): the list on the left, the editor on the
 	// right. Weights are whole numbers 1–5 set with − and +; the share of the score updates live,
 	// and "How the score is worked out" works an example from the current weights (display only;
@@ -177,7 +178,7 @@
 	}
 </script>
 
-<svelte:head><title>Rubrics</title></svelte:head>
+<svelte:head><title>{pageTitle('Rubrics')}</title></svelte:head>
 
 <div class="page wide">
 	<PageHead title="Rubrics" lede="What every answer is scored on. Each interview uses one rubric.">
