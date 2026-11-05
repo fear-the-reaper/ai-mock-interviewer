@@ -46,6 +46,10 @@ DbDep = Depends(get_db)
 Row = dict[str, Any]
 
 LimitQ = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT)
+# AMI-63: GET /questions only. The whole library (245 starters plus the caller's own) in one call,
+# up to Supabase's default max rows; every other list keeps MAX_LIMIT.
+QUESTIONS_MAX_LIMIT = 1000
+QuestionsLimitQ = Query(DEFAULT_LIMIT, ge=1, le=QUESTIONS_MAX_LIMIT)
 BeforeQ = Query(None, description="keyset cursor: the created_at / started_at of the last row")
 TagQ = Query(None, max_length=30)
 SearchQ = Query(None, max_length=100)
@@ -53,6 +57,8 @@ SearchQ = Query(None, max_length=100)
 ImportBody = Body(..., description="a list of questions, or an old bank JSON")
 
 STARTER_READ_ONLY = "starter content is read-only"
+# Practise next reads up to this many library rows in one query (Supabase's default max rows).
+PRACTISE_LIBRARY_LIMIT = 1000
 
 
 def _tag(tag: str | None) -> str | None:
@@ -88,12 +94,14 @@ async def list_questions(
     db: Db = DbDep,
     tag: str | None = TagQ,
     q: str | None = SearchQ,
-    limit: int = LimitQ,
+    limit: int = QuestionsLimitQ,
     before: str | None = BeforeQ,
 ) -> list[Row]:
     """Own and starter questions, newest first: `{id, question, key_points, tags, shared,
     created_at, updated_at, used_in}`. `tag` filters by one tag, `q` searches the text;
-    `used_in` (AMI-43) counts the caller's own interviews that contain the question."""
+    `used_in` (AMI-43) counts the caller's own interviews that contain the question.
+    `limit` goes up to QUESTIONS_MAX_LIMIT (AMI-63), so one call returns the whole library;
+    the `before` cursor is created_at alone and can skip rows sharing a timestamp."""
     rows = await db.list_questions(
         user, tag=_tag(tag), q=(q or "").strip() or None, limit=limit, before=before
     )
@@ -459,7 +467,9 @@ async def get_report(session_id: str, user: str = UserDep, db: Db = DbDep) -> Re
     rows = await db.list_session_questions(session_id)
     questions = [QuestionResult.model_validate(_question_fields(q)) for q in rows]
     analysis = with_improvement_ids(session_id, rep["analysis"] or {})  # AMI-44: stable ids
-    library = await db.list_questions(user, limit=MAX_LIMIT)
+    # AMI-62: the whole library, not the newest page: with the IMG bank there are about 250
+    # starters, and the oldest of them would otherwise never be suggested.
+    library = await db.list_questions(user, limit=PRACTISE_LIBRARY_LIMIT)
     suggestions = practise_next(
         library,
         list((session.get("interview_snapshot") or {}).get("questions") or []),

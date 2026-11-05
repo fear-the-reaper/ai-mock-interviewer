@@ -102,6 +102,21 @@
 		display: none;
 	}
 	@media (max-width: 640px) {
+		/* many tags (the starter library has 30+): one row that scrolls sideways, so the list
+		   below stays near the top of a phone screen (AMI-63) */
+		.pills {
+			flex: 1 1 100%;
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			overscroll-behavior-x: contain;
+		}
+		.pills::-webkit-scrollbar {
+			display: none;
+		}
+		.pills :global(.pill) {
+			flex: none;
+		}
 		.search {
 			flex: 1 1 100%;
 			order: -1;

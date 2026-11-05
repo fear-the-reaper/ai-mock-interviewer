@@ -22,7 +22,7 @@ describe('library API paths', () => {
 		await lib.startSession(9);
 		await lib.listSessions({ interviewId: 9, limit: 5, before: 'x' });
 		expect(api.get.mock.calls.map((c) => c[0])).toEqual([
-			'/questions?limit=200',
+			'/questions?limit=1000',
 			'/interviews/9',
 			'/sessions?limit=5&interview_id=9&before=x'
 		]);

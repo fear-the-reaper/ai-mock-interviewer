@@ -61,9 +61,13 @@ type Api = typeof defaultApi;
 
 export const enc = encodeURIComponent;
 
+/** The whole question library in one request (AMI-63): 245 starters plus the user's own; the
+ *  API allows up to 1000 here. The Questions page and the builder's picker both use it. */
+export const QUESTIONS_LIMIT = 1000;
+
 export function makeLibrary(api: Api = defaultApi) {
 	return {
-		listQuestions: () => api.get<QuestionRow[]>('/questions?limit=200'),
+		listQuestions: () => api.get<QuestionRow[]>(`/questions?limit=${QUESTIONS_LIMIT}`),
 		createQuestion: (q: QuestionInput) => api.post<QuestionRow>('/questions', q),
 		updateQuestion: (id: number, q: Partial<QuestionInput>) =>
 			api.patch<QuestionRow>(`/questions/${id}`, q),

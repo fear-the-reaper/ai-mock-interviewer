@@ -1,12 +1,12 @@
 -- Checks after 0003 (run as the authenticated role, then as the owner): RLS on every new
 -- table, the check constraints, a question in use, and deleting an account. Errors marked in the
 -- comments are expected. Counts include 0006's residency starters (44 questions, 8 interviews,
--- 44 items, 1 rubric).
+-- 44 items, 1 rubric) and 0007's IMG bank (197 questions, 6 interviews, 36 items).
 \set ON_ERROR_STOP 0
 set role authenticated; select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
-select 'u1 sees questions' t, count(*) from public.questions;            -- 4 + 44 starter + 2 own = 50
-select 'u1 sees interviews', count(*) from public.interviews;           -- 1 + 8 starter + own = 10
-select 'u1 sees items', count(*) from public.interview_items;          -- 4 + 44 + 2 = 50
+select 'u1 sees questions' t, count(*) from public.questions;            -- 4 + 44 + 197 starter + 2 own = 247
+select 'u1 sees interviews', count(*) from public.interviews;           -- 1 + 8 + 6 starter + own = 16
+select 'u1 sees items', count(*) from public.interview_items;          -- 4 + 44 + 36 + 2 = 86
 select 'u1 sees sessions', count(*) from public.sessions;              -- 2
 select 'u1 sees rubrics', count(*) from public.rubrics;                -- 2 own + 2 starter = 4
 update public.rubrics set data = '{}' where owner_id is null;           -- 0 rows (read-only)

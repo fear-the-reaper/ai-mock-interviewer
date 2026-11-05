@@ -336,7 +336,11 @@
 			{#if libOpen && !readonly}
 				<div class="library" data-testid="library">
 					<div class="lib-head">
-						<span class="hint">Your library, not yet in this interview</span>
+						<span class="hint" data-testid="library-count"
+							>Your library, not yet in this interview · {libRows.length}{libSearch.trim()
+								? ` of ${notChosen.length}`
+								: ''}</span
+						>
 						{#if notChosen.length > 8}
 							<input
 								type="search"
@@ -359,23 +363,27 @@
 					{:else if libRows.length === 0}
 						<p class="lib-empty" data-testid="library-no-match">No questions match.</p>
 					{:else}
-						{#each libRows as q (q.id)}
-							<button
-								type="button"
-								class="lib-row pill-row"
-								disabled={full}
-								onclick={() => add(q.id)}
-								data-testid="library-question"
-							>
-								<span class="lib-text"
-									>{q.question}{#if q.shared}<span class="starter">Starter</span>{/if}</span
+						<!-- the whole library (AMI-63, ~250 starters) scrolls inside the panel, so the rest
+						     of the editor stays in reach -->
+						<div class="lib-list" data-testid="library-list">
+							{#each libRows as q (q.id)}
+								<button
+									type="button"
+									class="lib-row pill-row"
+									disabled={full}
+									onclick={() => add(q.id)}
+									data-testid="library-question"
 								>
-								<span class="lib-meta">
-									{#each q.tags as t (t)}<span class="pill sm">{t}</span>{/each}
-									<span class="lib-add" data-testid="add-question">Add</span>
-								</span>
-							</button>
-						{/each}
+									<span class="lib-text"
+										>{q.question}{#if q.shared}<span class="starter">Starter</span>{/if}</span
+									>
+									<span class="lib-meta">
+										{#each q.tags as t (t)}<span class="pill sm">{t}</span>{/each}
+										<span class="lib-add" data-testid="add-question">Add</span>
+									</span>
+								</button>
+							{/each}
+						</div>
 					{/if}
 				</div>
 			{/if}
@@ -710,6 +718,14 @@
 		height: 28px;
 		width: 220px;
 		font-size: 13px;
+	}
+	.lib-list {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		max-height: min(420px, 55dvh);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 	.lib-row {
 		display: flex;

@@ -260,4 +260,32 @@ describe('InterviewBuilder', () => {
 		await fireEvent.keyDown(tagInput, { key: 'Escape' });
 		expect(screen.queryByTestId('new-question-form')).toBeNull();
 	});
+
+	test('AMI-63: the library panel holds the whole library in its own scrolling list; search reaches past the 200th', async () => {
+		const many = Array.from({ length: 250 }, (_, i) => ({
+			id: 500 + i,
+			question: `Library question ${i + 1}.`,
+			key_points: [],
+			tags: ['residency'],
+			shared: true
+		}));
+		const l = lib();
+		l.listQuestions.mockResolvedValue(many);
+		render(InterviewBuilder, { library: l as never, onSave: vi.fn() });
+		await fireEvent.click(await screen.findByTestId('toggle-library'));
+		expect(screen.getAllByTestId('library-question')).toHaveLength(250);
+		expect(
+			screen.getByTestId('library-list').contains(screen.getAllByTestId('library-question')[249])
+		).toBe(true);
+		expect(screen.getByTestId('library-count').textContent).toContain('· 250');
+		await fireEvent.input(screen.getByTestId('library-search'), {
+			target: { value: 'question 240.' }
+		});
+		await waitFor(() => expect(screen.getAllByTestId('library-question')).toHaveLength(1));
+		expect(screen.getByTestId('library-count').textContent).toContain('· 1 of 250');
+		await fireEvent.click(screen.getByTestId('library-question'));
+		expect(screen.getAllByTestId('chosen-question')[0].textContent).toContain(
+			'Library question 240.'
+		);
+	});
 });

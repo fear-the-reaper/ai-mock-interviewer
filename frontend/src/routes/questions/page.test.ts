@@ -167,4 +167,30 @@ describe('/questions', () => {
 		expect(await screen.findByText('Added to Behavioural round.')).toBeTruthy();
 		expect(items[0].querySelector('[data-testid="used-in"]')?.textContent).toBe('In 2 interviews');
 	});
+
+	test('AMI-63: the whole library shows, past the 200th question; tag pills and search cover it all', async () => {
+		const many = Array.from({ length: 250 }, (_, i) => ({
+			id: 1000 + i,
+			question: `Starter question ${i + 1}?`,
+			key_points: [],
+			tags: i === 229 ? ['residency', 'rare-theme'] : ['residency'],
+			shared: true
+		}));
+		h.lib.listQuestions.mockResolvedValue(many);
+		render(Page);
+		expect(await screen.findByText('Starter question 240?')).toBeTruthy(); // beyond the 200th
+		expect(screen.getAllByTestId('question-row')).toHaveLength(250);
+		// a tag only the 230th question has
+		const pill = screen
+			.getAllByTestId('filter-pill')
+			.find((p) => p.textContent?.startsWith('rare-theme'));
+		await fireEvent.click(pill as HTMLElement);
+		await waitFor(() => expect(screen.getAllByTestId('question-row')).toHaveLength(1));
+		expect(screen.getByTestId('question-row').textContent).toContain('Starter question 230?');
+		// back to All, then search for the 245th
+		await fireEvent.click(screen.getAllByTestId('filter-pill')[0]);
+		await fireEvent.input(screen.getByTestId('search'), { target: { value: 'question 245?' } });
+		await waitFor(() => expect(screen.getAllByTestId('question-row')).toHaveLength(1));
+		expect(screen.getByTestId('question-row').textContent).toContain('Starter question 245?');
+	});
 });

@@ -472,3 +472,31 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
 - AMI-61 left out as unconfirmed: lawful bases, safeguards for transfers to the US, how Google keeps Vertex AI data (marked unverified in PRODUCT.md), and a "we don't sell your data" line. These are for the owner and a lawyer to add. The governing law stays as a visible "[to be confirmed by the owner]".
 - AMI-61 review (2026-11-03): the Supabase database is in Australia (ap-southeast-2, Sydney), as the Manager found from its IP range, not in the US. The privacy notice now says so under "Who processes it". The location line now reads: stored and processed in the United States (our server and Google's AI models) and Australia (our database), passing through Cloudflare's global network.
 
+- AMI-62 exclusions (2026-11-05): a sheet question is excluded when a residency program may not ask it, or when a mock interview can't use it.
+  - Not allowed: family, children or pregnancy, including proxies such as "a break during residency" and "anything that would prevent you from finishing", religion, age and national origin.
+  - NRMP: ranking or other applications. "What factors would lead you to rank a program very highly?" is excluded conservatively. "How do you rank in your class?" is kept, because it is about class standing.
+  - Pure medical-knowledge quizzes, and items that can't be answered aloud.
+  - "Why the US rather than your home country?", languages spoken and "ties to the area" are kept as legal, job-related motivation and fit questions.
+  - The excluded items are listed in the doc with their reasons.
+- AMI-62 de-duplication: questions are merged by meaning, not wording, both against each other and against the 48 existing starters (108 sheet items merged into existing starters). The "if you were an animal, a fruit, a tree, a cookie…" family is one pattern, kept as one question, plus superhero or villain as a second. Compound items are split only where they hold two separate questions. A specialty mention is reworded to "this specialty", so no specialty tags are needed.
+- AMI-62 tags: always `residency` and `img`, then one primary theme plus at most one more, from a fixed list of 21 in the doc, such as `motivation`, `path-and-gaps`, `us-experience`, `visa` and `curveball`. The doc's sections follow the primary theme.
+- AMI-62 interviews: six themed interviews of 6, with no question in two of them: motivation and fit, your path, behavioural, patients and teams, ethics and professionalism, and the program director's rapid round.
+  - Each uses 0006's IMG persona (Dr. Anita Kapoor, the community program director) with one style sentence per theme. The rubric is "Residency interview".
+  - 0006's "Residency for international medical graduates" stays unchanged.
+  - The 0007 starters sort after the 0006 ones in the newest-first lists.
+- AMI-62 Practise next: the report reads up to 1,000 library rows (`PRACTISE_LIBRARY_LIMIT`, Supabase's default max rows) instead of the API page size of 200. With 245 starters, the oldest of them, the IMG bank, could otherwise never be suggested.
+  - `GET /questions` keeps its page of at most 200 with `before` paging.
+  - The Questions page loads only the first page, so it needs paging or a default filter: a Frontend ticket.
+- AMI-62 source: the raw CSV snapshot isn't committed. The curation script and its mapping of every source item to an outcome stay in the git-ignored `backend/logs/ami62/`. Columns G and H, 112 questions to ask interviewers, are out of scope for now.
+- AMI-63 (2026-11-05): `GET /api/questions` alone accepts `limit` up to 1000 (`QUESTIONS_MAX_LIMIT`, Supabase's default max rows), so the Questions page and the builder get the whole library (245 starters plus the user's own) in one call. Every other list keeps 200.
+  - `used_in` now reads the caller's own interviews first, then their items, instead of looking up every listed question id. A 1000-row page never puts 1000 ids in the request URL, and other users' interviews are never read. The results are the same.
+- AMI-63 known limit: the `before=` cursor is `created_at` alone, so rows that share a timestamp at a page boundary are skipped. The four general starters do share one. Nothing pages through the library with it; one `limit=1000` call replaces paging. Fixing it would need a compound cursor (`created_at`, `id`); not done.
+- AMI-63 frontend (2026-11-05): the whole question library is loaded in one request.
+  - `library.listQuestions()` asks for `?limit=1000` (`QUESTIONS_LIMIT`). The Questions page and the builder's picker both use it.
+  - Tag pills and search already filter on the client, so they cover the whole list without paging. `before=` is still never used here.
+- AMI-63 builder: with every starter loaded (about 250 rows), the "Add from library" panel would have been 11,800 px tall on desktop and 21,700 px on a phone.
+  - Its rows now scroll inside the panel (`max-height: min(420px, 55dvh)`).
+  - The panel shows a count ("· 246", or "· 1 of 246" while searching).
+- AMI-63 filters: the starter library has about 32 tags, so the filter pills wrapped to 7 lines on desktop and pushed the phone list below the fold (the first row at y=739).
+  - At 640 px and under, the pills are one row that scrolls sideways, with no fade (no gradients), so the list starts at y=331.
+  - Desktop keeps the wrapped pills.

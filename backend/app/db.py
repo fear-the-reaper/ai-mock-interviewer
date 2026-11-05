@@ -150,27 +150,25 @@ class Db:
 
     async def question_usage(self, owner_id: str, question_ids: list[int]) -> dict[int, int]:
         """AMI-43 `used_in`: question id → how many of the caller's own interviews contain it,
-        for a page of questions in two queries."""
+        for a page of questions in two queries. AMI-63: the caller's interviews first, so a page
+        of up to 1000 questions never puts 1000 ids in the request URL, and other users'
+        interviews that use the starters are never read."""
         if not question_ids:
+            return {}
+        own = (
+            await self.c.table("interviews").select("id").eq("owner_id", owner_id).execute()
+        ).data
+        mine = sorted({int(x["id"]) for x in own})
+        if not mine:
             return {}
         items = (
             await self.c.table("interview_items")
             .select("interview_id,question_id")
-            .in_("question_id", sorted(set(question_ids)))
+            .in_("interview_id", mine)
             .execute()
         ).data
-        interview_ids = sorted({int(x["interview_id"]) for x in items})
-        if not interview_ids:
-            return {}
-        own = (
-            await self.c.table("interviews")
-            .select("id")
-            .eq("owner_id", owner_id)
-            .in_("id", interview_ids)
-            .execute()
-        ).data
-        mine = {int(x["id"]) for x in own}
-        return dict(Counter(int(x["question_id"]) for x in items if int(x["interview_id"]) in mine))
+        wanted = set(question_ids)
+        return dict(Counter(q for x in items if (q := int(x["question_id"])) in wanted))
 
     async def interviews_using_question(self, question_id: int) -> list[int]:
         r = (
