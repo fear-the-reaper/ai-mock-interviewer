@@ -545,4 +545,14 @@ Every choice the architecture document (`ai-mock-interviewer-build-2.md`) left o
   - The home page title is "AMI". Every page title goes through `pageTitle`; the room is "Interview room · AMI" and the report, which had no title, is "Report · AMI".
   - `brand.test.ts` keeps the old name out of `src/` and checks that every route sets its title this way.
   - Personas are unchanged.
+- AMI-66 template page (2026-11-06): `/templates/img-residency` in the app shell, where the sidebar marks Interviews as current.
+  - **Data:** `GET /api/interviews?tag=img-residency-template` (`listInterviews(tag)`) and one `GET /api/interviews/{id}` per interview, for its questions in `question_ids` order. No backend change was needed.
+  - **Each interview:** a list item separated by a divider, not a card. The heading has the step and label, the title, the persona's first sentence and the record ("Not practised yet" / "Practised N times · best X"). Open and Start sit on the right (below on phones), then the numbered questions, then the collapsed AskQuestions with its bottom rule dropped, since the next divider closes it.
+  - **Progress:** "N of 4 practised", counting interviews with `attempts > 0`.
+  - **Errors:** a failed call shows the page's error line and a `[page]` error in the client log.
+- AMI-66 one start code: `src/lib/start.ts` (`startInterview`) holds the interview page's former start logic: save the full name if asked, start the session and open Before you start; `profile_required` goes to Complete your profile, and `name_required` asks for the name. Both pages call it, and the template page asks for the name inside the section that was started.
+- AMI-66 the template means the four starters: `inTemplate` requires the tag and `shared`, so a user's own duplicate (which keeps the tag) stays in "Other interviews". It isn't on the template page and gets the plain breadcrumb. This narrows AMI-64's grouping.
+- AMI-66 links:
+  - On Interviews, the group heading is a link with "View template" and a chevron, and the row hover colour. On phones the chevron shows alone, like the rows.
+  - A template starter's page breadcrumb is "Interviews / IMG Residency Template / {title}", through the builder's new `parent` prop.
 

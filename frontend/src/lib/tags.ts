@@ -11,8 +11,11 @@ export const INTERVIEW_TYPES = [
 ] as const;
 export type InterviewType = (typeof INTERVIEW_TYPES)[number];
 
-/** The starter interviews that make up a whole IMG interview day. */
+/** The starter interviews that make up a whole IMG interview day, and their page (AMI-66). */
 export const TEMPLATE_TAG = 'img-residency-template';
+export const TEMPLATE_PATH = '/templates/img-residency';
+export const TEMPLATE_INTRO =
+	'Practise each interview of a residency interview day. Do them in order, or start with the one you need most.';
 export const TEMPLATE_TITLE = 'IMG Residency Template';
 export const TEMPLATE_LEDE =
 	'A full IMG interview day: program director, residents, faculty and chair';
@@ -45,16 +48,21 @@ export function interviewType(tags: readonly string[] | null | undefined): Inter
 	return INTERVIEW_TYPES.find((t) => found.includes(t)) ?? null;
 }
 
+/** One of the template's four starter interviews. A user's own copy keeps the tag but isn't
+ *  part of the template (AMI-66). */
+export const inTemplate = (r: { tags: string[]; shared?: boolean }): boolean =>
+	r.tags.includes(TEMPLATE_TAG) && r.shared !== false;
+
 /**
  * Splits interviews into the template group, in type order (PD, resident, faculty, chair, not
  * list position), and the rest. Each interview appears in exactly one of the two.
  */
-export function splitTemplate<T extends { tags: string[] }>(
+export function splitTemplate<T extends { tags: string[]; shared?: boolean }>(
 	rows: T[]
 ): { template: T[]; rest: T[] } {
 	const template: T[] = [];
 	const rest: T[] = [];
-	for (const r of rows) (r.tags.includes(TEMPLATE_TAG) ? template : rest).push(r);
+	for (const r of rows) (inTemplate(r) ? template : rest).push(r);
 	const rank = (r: T) => {
 		const t = interviewType(r.tags);
 		return t ? INTERVIEW_TYPES.indexOf(t) : INTERVIEW_TYPES.length;

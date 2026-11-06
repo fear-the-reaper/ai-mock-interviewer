@@ -8,17 +8,13 @@
 	import { resolve } from '$app/paths';
 	import { ApiError } from '../../../lib/api';
 	import { requireAuth } from '../../../lib/guard';
-	import {
-		library,
-		sessionBlocker,
-		type InterviewDetail,
-		type InterviewInput
-	} from '../../../lib/library';
-	import { nameProblem, saveFullName } from '../../../lib/profile';
+	import { library, type InterviewDetail, type InterviewInput } from '../../../lib/library';
+	import { nameProblem } from '../../../lib/profile';
+	import { startInterview } from '../../../lib/start';
 	import InterviewBuilder from '../../../lib/builder/InterviewBuilder.svelte';
 	import Spinner from '../../../lib/components/Spinner.svelte';
 	import AskQuestions from '../../../lib/components/AskQuestions.svelte';
-	import { interviewType } from '../../../lib/tags';
+	import { interviewType, inTemplate, TEMPLATE_TITLE } from '../../../lib/tags';
 
 	const id = $derived(page.params.id ?? '');
 	let interview = $state<InterviewDetail | null>(null);
@@ -46,32 +42,22 @@
 		interview = { ...interview, ...row };
 	}
 
-	/** Saves unsaved edits first, then opens Before you start. */
+	/** Saves unsaved edits first, then opens Before you start (the shared start code, start.ts). */
 	async function start(dirty: boolean, saveFirst: () => Promise<boolean>) {
 		if (!interview) return;
 		startError = '';
 		if (dirty && !interview.shared && !(await saveFirst())) return;
 		starting = true;
 		try {
-			if (needName) {
-				await saveFullName(fullName);
-				needName = false;
-			}
-			const s = await library.startSession(interview.id);
-			await goto(resolve('/sessions/[id]/room', { id: s.id }));
-		} catch (e) {
-			const blocker = sessionBlocker(e);
-			if (blocker === 'profile_required') {
-				const target =
-					resolve('/profile/complete') + '?next=' + encodeURIComponent(`/interviews/${id}`);
-				// eslint-disable-next-line svelte/no-navigation-without-resolve
-				await goto(target);
-			} else if (blocker === 'name_required') {
+			const out = await startInterview(interview.id, {
+				fullName: needName ? fullName : null,
+				returnTo: `/interviews/${id}`
+			});
+			if (out.kind === 'started') needName = false;
+			else if (out.kind === 'need_name') {
 				needName = true;
-				startError = 'Add your full name to start. The interviewer greets you by it.';
-			} else {
-				startError = e instanceof ApiError ? e.detail : e instanceof Error ? e.message : String(e);
-			}
+				startError = out.message;
+			} else if (out.kind === 'error') startError = out.message;
 		} finally {
 			starting = false;
 		}
@@ -124,6 +110,9 @@
 				<InterviewBuilder
 					initial={interview}
 					readonly={interview.shared}
+					parent={inTemplate(interview)
+						? { label: TEMPLATE_TITLE, href: resolve('/templates/img-residency') }
+						: null}
 					notice={interview.shared
 						? 'Starter interviews can’t be changed. Duplicate it to make your own copy, or start it as it is.'
 						: ''}

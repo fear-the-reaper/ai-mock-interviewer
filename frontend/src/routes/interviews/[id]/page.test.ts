@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
 const h = vi.hoisted(() => ({
 	lib: {} as Record<string, ReturnType<typeof vi.fn>>,
+	start: vi.fn(),
 	goto: vi.fn(),
 	saveFullName: vi.fn(async () => {})
 }));
@@ -19,6 +20,12 @@ vi.mock('../../../lib/profile', async (orig) => ({
 	...(await orig<typeof import('../../../lib/profile')>()),
 	saveFullName: h.saveFullName
 }));
+// the shared start code (AMI-66), spied on but real
+vi.mock('../../../lib/start', async (orig) => {
+	const real = await orig<typeof import('../../../lib/start')>();
+	h.start.mockImplementation(real.startInterview);
+	return { ...real, startInterview: h.start };
+});
 vi.mock('../../../lib/library', async (orig) => ({
 	...(await orig<typeof import('../../../lib/library')>()),
 	library: new Proxy({}, { get: (_t, k: string) => h.lib[k] })
@@ -140,5 +147,35 @@ describe('/interviews/[id]', () => {
 		await screen.findByTestId('persona');
 		expect(h.lib.listAskQuestions).not.toHaveBeenCalled();
 		expect(screen.queryByTestId('ask-questions')).toBeNull();
+	});
+
+	test('AMI-66: a template interview’s breadcrumb goes through the template; Start uses the shared code', async () => {
+		h.lib.listAskQuestions = vi.fn(async () => []);
+		h.lib.getInterview.mockResolvedValue({
+			...detail(true),
+			title: 'IMG Residency Template: chair interview',
+			tags: ['residency', 'img', 'img-residency-template', 'chair-interview']
+		});
+		render(Page);
+		const parent = await screen.findByTestId('crumb-parent');
+		expect(parent.getAttribute('href')).toBe('/templates/img-residency');
+		const crumb = parent.closest('nav');
+		expect(crumb?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'Interviews / IMG Residency Template / IMG Residency Template: chair interview'
+		);
+		await fireEvent.click(screen.getByTestId('start-session'));
+		await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/sessions/s-1/room'));
+		expect(h.start).toHaveBeenCalledWith(7, { fullName: null, returnTo: '/interviews/7' });
+	});
+
+	test('AMI-66: an own copy of a template interview has the plain breadcrumb', async () => {
+		h.lib.listAskQuestions = vi.fn(async () => []);
+		h.lib.getInterview.mockResolvedValue({
+			...detail(false),
+			tags: ['residency', 'img-residency-template', 'pd-interview']
+		});
+		render(Page);
+		await screen.findByTestId('persona');
+		expect(screen.queryByTestId('crumb-parent')).toBeNull();
 	});
 });

@@ -76,6 +76,8 @@
 		const path = page.url.pathname;
 		if (href === resolve('/analysis'))
 			return path.startsWith(href) || path.startsWith('/sessions/');
+		if (href === resolve('/interviews'))
+			return path === href || path.startsWith(href + '/') || path.startsWith('/templates/');
 		return path === href || path.startsWith(href + '/');
 	};
 

@@ -128,4 +128,21 @@ describe('/interviews (AMI-64)', () => {
 			'My backend round'
 		]);
 	});
+
+	test('AMI-66: the group heading opens the template page; a user’s own copy stays out of the group', async () => {
+		h.lib.listInterviews.mockResolvedValue([
+			...LIST,
+			{ ...row(20, 'IMG Residency Template: PD interview (copy)', [...T, 'pd-interview'], false) }
+		]);
+		render(Page);
+		const link = await screen.findByTestId('template-link');
+		expect(link.getAttribute('href')).toBe('/templates/img-residency');
+		expect(link.textContent).toContain('IMG Residency Template');
+		expect(link.textContent).toContain('View template');
+		const group = screen.getByTestId('template-group');
+		expect(within(group).getAllByTestId('interview-link')).toHaveLength(4);
+		expect(screen.getAllByTestId('interview-link').map((a) => a.textContent)).toContain(
+			'IMG Residency Template: PD interview (copy)'
+		);
+	});
 });

@@ -83,7 +83,8 @@ export function makeLibrary(api: Api = defaultApi) {
 		listAskQuestions: (who: string) =>
 			api.get<AskQuestion[]>(`/ask-questions?who=${encodeURIComponent(who)}`),
 
-		listInterviews: () => api.get<InterviewRow[]>('/interviews'),
+		listInterviews: (tag?: string) =>
+			api.get<InterviewRow[]>(tag ? `/interviews?tag=${enc(tag)}` : '/interviews'),
 		getInterview: (id: number | string) =>
 			api.get<InterviewDetail>(`/interviews/${enc(String(id))}`),
 		createInterview: (i: InterviewInput) => api.post<InterviewRow>('/interviews', i),

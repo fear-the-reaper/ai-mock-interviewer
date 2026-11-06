@@ -183,7 +183,10 @@ export async function mockApp(page: Page, opts: { askFails?: boolean } = {}) {
 	await page.route('**/rest/v1/**', (r) => r.fulfill({ json: { id: USER.id } }));
 	await page.route('**/api/**', (r) => {
 		const path = new URL(r.request().url()).pathname;
-		if (path === '/api/interviews') return r.fulfill({ json: INTERVIEWS });
+		if (path === '/api/interviews') {
+			const tag = new URL(r.request().url()).searchParams.get('tag');
+			return r.fulfill({ json: tag ? INTERVIEWS.filter((x) => x.tags.includes(tag)) : INTERVIEWS });
+		}
 		const one = /^\/api\/interviews\/(\d+)$/.exec(path);
 		if (one) {
 			const row = INTERVIEWS.find((x) => x.id === Number(one[1]));
@@ -252,4 +255,32 @@ test('when the ask list call fails, the interview page simply has no list', asyn
 	await page.getByTestId('start-session').waitFor();
 	await page.waitForTimeout(500);
 	await expect(page.getByTestId('ask-questions')).toHaveCount(0);
+});
+
+test('the template page and a template interview’s breadcrumb at 390 px (AMI-66)', async ({
+	page
+}) => {
+	await mockApp(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/interviews');
+	await page.getByTestId('template-link').click();
+	await expect(page).toHaveURL(/\/templates\/img-residency$/);
+	await expect(page.getByTestId('template-step')).toHaveCount(4);
+	await expect(page.getByTestId('step-label')).toHaveText([
+		'1 · PD interview',
+		'2 · Resident interview',
+		'3 · Faculty interview',
+		'4 · Chair interview'
+	]);
+	await expect(page.getByTestId('template-progress')).toHaveText('0 of 4 practised');
+	await noSideScroll(page, 'template page');
+	await expect(page).toHaveTitle('IMG Residency Template · AMI');
+
+	await page.getByTestId('step-open').nth(3).click();
+	await page.getByTestId('crumb-parent').waitFor();
+	await expect(page.getByTestId('crumb-parent')).toHaveAttribute(
+		'href',
+		'/templates/img-residency'
+	);
+	await noSideScroll(page, 'template interview');
 });

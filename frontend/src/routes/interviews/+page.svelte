@@ -171,10 +171,29 @@
 					aria-labelledby="template-h"
 					data-testid="template-group"
 				>
-					<div class="group-head">
-						<h2 id="template-h">{TEMPLATE_TITLE}</h2>
-						<p>{TEMPLATE_LEDE}</p>
-					</div>
+					<a
+						class="group-head group-link"
+						href={resolve('/templates/img-residency')}
+						data-testid="template-link"
+					>
+						<span class="group-text">
+							<h2 id="template-h">{TEMPLATE_TITLE}</h2>
+							<p>{TEMPLATE_LEDE}</p>
+						</span>
+						<span class="view"
+							>View template<svg
+								width="16"
+								height="16"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg
+							></span
+						>
+					</a>
 					{#each groups.template as i (i.id)}{@render row(i, true)}{/each}
 				</div>
 				{#if groups.rest.length}
@@ -296,6 +315,45 @@
 	.group-head p {
 		font-size: 13px;
 		color: var(--sec);
+	}
+	/* the template's heading opens its page (AMI-66) */
+	.group-link {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.group-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.view {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 13px;
+		color: var(--sec);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.group-link:hover {
+			background: var(--hover);
+		}
+		.group-link:hover .view {
+			color: var(--ink);
+		}
+	}
+	@media (max-width: 520px) {
+		.view {
+			font-size: 0;
+		}
+		.view svg {
+			color: var(--ter);
+		}
 	}
 	.group-head.rest h2 {
 		font-size: 13px;

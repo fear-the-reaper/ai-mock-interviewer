@@ -30,6 +30,7 @@
 		readonly = false,
 		onSave,
 		notice = '',
+		parent = null,
 		actions,
 		footer
 	}: {
@@ -39,6 +40,8 @@
 		/** A starter interview: shown, not editable. */
 		readonly?: boolean;
 		onSave: (i: InterviewInput) => Promise<void>;
+		/** A level between Interviews and this one in the breadcrumb (the template, AMI-66). */
+		parent?: { label: string; href: string } | null;
 		/** One line under the header (the starter notice). */
 		notice?: string;
 		/** Extra header actions left of Save (Start session). */
@@ -215,6 +218,12 @@
 			<nav class="crumb" aria-label="Breadcrumb">
 				<a href={resolve('/interviews')}>Interviews</a>
 				<span class="sep" aria-hidden="true">/</span>
+				{#if parent}
+					<!-- `parent.href` is a resolve()d route from the page -->
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+					<a href={parent.href} data-testid="crumb-parent">{parent.label}</a>
+					<span class="sep" aria-hidden="true">/</span>
+				{/if}
 				<span class="here"
 					>{draft.title.trim() || (initial ? 'Untitled interview' : 'New interview')}</span
 				>
